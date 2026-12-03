@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wedding Planner Mobile</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&amp;family=Great+Vibes&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: #13233F; color: #15264A; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+
+<svg viewBox="0 0 390 844" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none">
+<path d="M-10 520 C 40 500 70 470 120 478 C 160 484 190 455 230 440" fill="none" stroke="#C9A66B" stroke-width="1.2" opacity="0.55"></path>
+<path d="M60 488 C 80 470 85 450 110 440" fill="none" stroke="#C9A66B" stroke-width="0.8" opacity="0.45"></path>
+<path d="M400 160 C 360 190 340 230 300 250 C 270 265 250 300 220 310" fill="none" stroke="#C9A66B" stroke-width="0.9" opacity="0.35"></path>
+<path d="M-10 760 C 30 740 60 745 90 720" fill="none" stroke="#C9A66B" stroke-width="1" opacity="0.4"></path>
+</svg>
+
+<svg viewBox="0 0 420 420" aria-hidden="true" style="position: absolute; top: -70px; right: -80px; width: 250px; height: 250px; pointer-events: none; z-index: 1">
+<g fill="#D8C29B"><path d="M310 210 C 250 180 170 120 120 30 C 190 80 260 140 310 210 Z"></path><path d="M315 205 C 290 150 260 80 250 0 C 285 70 305 140 315 205 Z"></path><path d="M305 215 C 230 210 140 190 60 140 C 150 170 230 190 305 215 Z"></path><path d="M320 200 C 330 140 350 80 390 20 C 365 90 345 150 320 200 Z"></path></g>
+<g fill="none" stroke="#B89B6E" stroke-width="1"><path d="M310 210 C 240 150 180 100 120 30"></path><path d="M315 205 C 290 130 265 70 250 0"></path><path d="M305 215 C 220 195 140 170 60 140"></path></g>
+<g transform="translate(330 140)"><path d="M0 0 L -93.5 -54 A108 108 0 0 1 36.9 -101.5 Z" fill="#E8D6B6"></path><g stroke="#C9AE84" stroke-width="1.4"><path d="M0 0L-93.5 -54M0 0L-82.7 -69.4M0 0L-69.4 -82.7M0 0L-54 -93.5M0 0L-36.9 -101.5M0 0L-18.8 -106.4M0 0L0 -108M0 0L18.8 -106.4M0 0L36.9 -101.5"></path></g></g>
+<path d="M300 220 Q 200 230 120 300" fill="none" stroke="#7E948C" stroke-width="2"></path>
+<g fill="#9AAFA6"><ellipse cx="262" cy="216" rx="10" ry="5" transform="rotate(-20 262 216)"></ellipse><ellipse cx="262" cy="234" rx="10" ry="5" transform="rotate(20 262 234)"></ellipse><ellipse cx="226" cy="227" rx="10" ry="5" transform="rotate(-25 226 227)"></ellipse><ellipse cx="226" cy="246" rx="10" ry="5" transform="rotate(25 226 246)"></ellipse><ellipse cx="192" cy="243" rx="10" ry="5" transform="rotate(-30 192 243)"></ellipse><ellipse cx="192" cy="262" rx="10" ry="5" transform="rotate(30 192 262)"></ellipse><ellipse cx="160" cy="263" rx="9" ry="5" transform="rotate(-35 160 263)"></ellipse><ellipse cx="160" cy="282" rx="9" ry="5" transform="rotate(35 160 282)"></ellipse></g>
+<g transform="translate(330 235)"><circle r="42" fill="#F1E8D8"></circle><path d="M0 -8 a8 8 0 1 1 -8 8 a19 19 0 1 1 19 -19 a29 29 0 1 1 -29 29" fill="none" stroke="#D3C3A6" stroke-width="2"></path></g>
+<g transform="translate(262 262)"><circle r="32" fill="#3B5C88"></circle><path d="M0 -6 a6 6 0 1 1 -6 6 a14 14 0 1 1 14 -14 a22 22 0 1 1 -22 22" fill="none" stroke="#27466F" stroke-width="2"></path></g>
+<g transform="translate(362 312)"><circle r="30" fill="#6E87A8"></circle><g stroke="#4F6A8E" stroke-width="2"><path d="M0 0L30 0M0 0L26 15M0 0L15 26M0 0L0 30M0 0L-15 26M0 0L-26 15M0 0L-30 0M0 0L-26 -15M0 0L-15 -26M0 0L0 -30M0 0L15 -26M0 0L26 -15"></path></g><circle r="9" fill="#4F6A8E"></circle></g>
+<g transform="translate(300 305)"><circle r="17" fill="#EDE3D2"></circle><path d="M0 -3 a3 3 0 1 1 -3 3 a8 8 0 1 1 8 -8" fill="none" stroke="#D3C3A6" stroke-width="1.5"></path></g>
+</svg>
+
+<header style="position: relative; z-index: 2; padding: 30px 20px 16px; display: flex; flex-direction: column; gap: 2px">
+<p style="margin: 0; font-family: Cinzel, Georgia, serif; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #D9BE8C; font-weight: 600">{{kicker}}</p>
+<h1 style="margin: 0; font-family: Cinzel, Georgia, serif; font-weight: 600; font-size: 26px; line-height: 1.2; color: #F7F1E8">{{heading}}</h1>
+<svg width="120" height="10" viewBox="0 0 120 10" aria-hidden="true" style="margin-top: 6px"><path d="M0 5H50M70 5H120" stroke="#C9A66B" stroke-width="1"></path><path d="M60 0L65 5L60 10L55 5Z" fill="#C9A66B"></path></svg>
+</header>
+
+<main style="position: relative; z-index: 2; flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 24px; display: flex; flex-direction: column; gap: 16px">
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="background: #F7F1E8; border-radius: 170px 170px 20px 20px; box-shadow: 0 14px 30px rgba(5,12,28,0.45); padding: 48px 26px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<div aria-hidden="true" style="position: absolute; inset: 7px; border: 1px solid #C9A66B; border-radius: 163px 163px 13px 13px; z-index: -1; pointer-events: none"></div>
+<p style="margin: 0; font-family: Cinzel, Georgia, serif; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #15264A">FAMILIA YA SEBASTIAN KINABO</p>
+<p style="margin: 0; font-family: 'Great Vibes', cursive; font-size: 46px; line-height: 1.1; color: #15264A">Emmanuel &amp; Lisa</p>
+<svg width="140" height="12" viewBox="0 0 140 12" aria-hidden="true"><path d="M0 6H58M82 6H140" stroke="#B8945A" stroke-width="1"></path><path d="M70 0L76 6L70 12L64 6Z" fill="#B8945A"></path></svg>
+<span style="font-family: Cinzel, Georgia, serif; font-size: 56px; font-weight: 600; line-height: 1; color: #15264A">{{daysLeft}}</span>
+<span style="font-family: Cinzel, Georgia, serif; font-size: 12px; letter-spacing: 0.1em; color: #5A6478">DAYS TO GO</span>
+<span style="font-size: 13px; color: #5A6478">{{dateLabel}}</span>
+<label style="align-self: stretch; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; font-size: 12px; font-weight: 600; color: #5A6478; text-align: left">Wedding date
+<input type="date" value="{{date}}" onChange="{{onDate}}" style="height: 44px; padding: 0 12px; border: 1px solid #DCCDB4; border-radius: 10px; background: #FFFDF9; color: #15264A; font-family: inherit; font-size: 16px">
+</label>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="background: #F7F1E8; border: 1px solid #D9C39A; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 10px 26px rgba(5,12,28,0.35); position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<span style="font-size: 12px; color: #5A6478">Tasks done</span>
+<span style="font-family: Cinzel, Georgia, serif; font-size: 26px; font-weight: 600; line-height: 1.2">{{tasksDone}}<span style="font-size: 16px; color: #5A6478"> / {{tasksTotal}}</span></span>
+</div>
+<div style="background: #F7F1E8; border: 1px solid #D9C39A; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 10px 26px rgba(5,12,28,0.35); position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<span style="font-size: 12px; color: #5A6478">Budget spent</span>
+<span style="font-family: Cinzel, Georgia, serif; font-size: 26px; font-weight: 600; line-height: 1.2">{{budgetPctLabel}}</span>
+</div>
+<div style="background: #F7F1E8; border: 1px solid #D9C39A; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 10px 26px rgba(5,12,28,0.35); position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<span style="font-size: 12px; color: #5A6478">Guests confirmed</span>
+<span style="font-family: Cinzel, Georgia, serif; font-size: 26px; font-weight: 600; line-height: 1.2">{{guestsConfirmed}}<span style="font-size: 16px; color: #5A6478"> / {{guestsTotal}}</span></span>
+</div>
+<div style="background: #F7F1E8; border: 1px solid #D9C39A; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 10px 26px rgba(5,12,28,0.35); position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<span style="font-size: 12px; color: #5A6478">Budget funded</span>
+<span style="font-family: Cinzel, Georgia, serif; font-size: 26px; font-weight: 600; line-height: 1.2">{{cashCoverLabel}}</span>
+</div>
+</div>
+<section style="background: #F7F1E8; border: 1px solid #D9C39A; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 26px rgba(5,12,28,0.35); position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<p style="margin: 0; font-family: Cinzel, Georgia, serif; font-size: 11px; letter-spacing: 0.12em; color: #8A6A35; font-weight: 600">NEXT UP</p>
+<h2 style="margin: 0; font-family: Cinzel, Georgia, serif; font-weight: 600; font-size: 17px; line-height: 1.3">Kikao cha kwanza cha harusi</h2>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8945A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>Jumapili, 13 Dec 2026 · 3:00 PM</span>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8945A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>Hekima Garden, Dar es Salaam</span>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isChecklist}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #E9DFCF">{{tasksDone}} of {{tasksTotal}} done · {{taskPct}}%</span>
+<div style="height: 6px; background: rgba(247,241,232,0.18); border-radius: 999px; overflow: hidden">
+<div style="height: 6px; width: {{taskPct}}%; background: #C9A66B; border-radius: 999px"></div>
+</div>
+</div>
+<sc-for list="{{phases}}" as="phase" hint-placeholder-count="3">
+<div style="background: #F7F1E8; border: 1px solid #D9C39A; border-radius: 18px; padding: 10px 16px; display: flex; flex-direction: column; box-shadow: 0 10px 26px rgba(5,12,28,0.35); position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<h2 style="margin: 8px 0 4px; font-family: Cinzel, Georgia, serif; font-size: 12px; letter-spacing: 0.1em; color: #8A6A35; font-weight: 600">{{phase.name}}</h2>
+<sc-for list="{{phase.items}}" as="item" hint-placeholder-count="4">
+<button type="button" onClick="{{item.toggle}}" aria-pressed="{{item.done}}" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; border: 0; background: transparent; text-align: left; cursor: pointer; font-family: inherit; color: {{item.color}}">
+<sc-if value="{{item.done}}" hint-placeholder-val="{{ false }}">
+<span style="width: 24px; height: 24px; flex: none; border-radius: 999px; background: #15264A; display: flex; align-items: center; justify-content: center">
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#E2C48F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+</span>
+</sc-if>
+<sc-if value="{{item.open}}" hint-placeholder-val="{{ true }}">
+<span style="width: 24px; height: 24px; flex: none; box-sizing: border-box; border-radius: 999px; border: 1.5px solid #B8945A"></span>
+</sc-if>
+<span style="font-size: 15px; text-decoration: {{item.deco}}">{{item.label}}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isBudget}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="background: #F7F1E8; border: 1px solid #D9C39A; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 26px rgba(5,12,28,0.35); position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<div style="height: 6px; background: #E8DDCB; border-radius: 999px; overflow: hidden">
+<div style="height: 6px; width: {{budgetBar}}%; background: {{budgetBarColor}}; border-radius: 999px"></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 11px; color: #5A6478">Planned</span><span style="font-weight: 600; font-size: 13px">{{plannedFmt}}</span></div>
+<div style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 11px; color: #5A6478">Spent</span><span style="font-weight: 600; font-size: 13px">{{spentFmt}}</span></div>
+<div style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 11px; color: #5A6478">Remaining</span><span style="font-weight: 600; font-size: 13px; color: {{remainingColor}}">{{remainingFmt}}</span></div>
+</div>
+</div>
+<sc-for list="{{budget}}" as="row" hint-placeholder-count="4">
+<div style="background: #F7F1E8; border: 1px solid #D9C39A; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 26px rgba(5,12,28,0.35); position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<span style="font-family: Cinzel, Georgia, serif; font-weight: 600; font-size: 15px">{{row.name}}</span>
+<input type="text" placeholder="Vendor name" aria-label="{{row.vendorLabel}}" value="{{row.vendor}}" onChange="{{row.onVendor}}" style="height: 44px; padding: 0 12px; border: 1px solid #DCCDB4; border-radius: 10px; background: #FFFDF9; color: #15264A; font-family: inherit; font-size: 16px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A6478; font-weight: 600">Planned (TZS)
+<input type="text" inputmode="numeric" placeholder="0" value="{{row.planned}}" onChange="{{row.onPlanned}}" style="height: 44px; min-width: 0; padding: 0 12px; border: 1px solid #DCCDB4; border-radius: 10px; background: #FFFDF9; color: #15264A; font-family: inherit; font-size: 16px; font-weight: 400">
+</label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A6478; font-weight: 600">Spent (TZS)
+<input type="text" inputmode="numeric" placeholder="0" value="{{row.spent}}" onChange="{{row.onSpent}}" style="height: 44px; min-width: 0; padding: 0 12px; border: 1px solid #DCCDB4; border-radius: 10px; background: #FFFDF9; color: #15264A; font-family: inherit; font-size: 16px; font-weight: 400">
+</label>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isPledges}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="background: #F7F1E8; border: 1px solid #D9C39A; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 26px rgba(5,12,28,0.35); position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<h2 style="margin: 0; font-family: Cinzel, Georgia, serif; font-size: 12px; letter-spacing: 0.1em; color: #8A6A35; font-weight: 600">AGAINST THE BUDGET</h2>
+<sc-for list="{{compareBars}}" as="bar" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px">
+<span>{{bar.label}}</span>
+<span style="font-weight: 600">{{bar.value}}</span>
+</div>
+<div style="height: 8px; background: #E8DDCB; border-radius: 999px; overflow: hidden">
+<div style="height: 8px; width: {{bar.pct}}%; background: {{bar.color}}; border-radius: 999px"></div>
+</div>
+</div>
+</sc-for>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding-top: 10px; border-top: 1px solid #E3D5BD">
+<div style="display: flex; flex-direction: column"><span style="font-size: 11px; color: #5A6478">Pledges cover</span><span style="font-weight: 600; font-size: 14px">{{pledgeCoverLabel}}</span></div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 11px; color: #5A6478">Cash covers</span><span style="font-weight: 600; font-size: 14px">{{cashCoverLabel}}</span></div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 11px; color: #5A6478">Still to collect</span><span style="font-weight: 600; font-size: 14px">{{outstandingFmt}}</span></div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 11px; color: #5A6478">{{gapLabel}}</span><span style="font-weight: 600; font-size: 14px; color: {{gapColor}}">{{gapFmt}}</span></div>
+<div style="display: flex; flex-direction: column; grid-column: 1 / -1"><span style="font-size: 11px; color: #5A6478">Cash on hand (received minus spent)</span><span style="font-weight: 600; font-size: 14px; color: {{cashColor}}">{{cashFmt}}</span></div>
+</div>
+</div>
+<form onSubmit="{{addPledge}}" style="background: #F7F1E8; border: 1px solid #D9C39A; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 26px rgba(5,12,28,0.35); position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A6478; font-weight: 600">Contributor
+<input type="text" placeholder="e.g. Uncle Joseph" value="{{newPledger}}" onChange="{{onPledger}}" style="height: 44px; padding: 0 12px; border: 1px solid #DCCDB4; border-radius: 10px; background: #FFFDF9; color: #15264A; font-family: inherit; font-size: 16px; font-weight: 400">
+</label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A6478; font-weight: 600">Pledged (TZS)
+<input type="text" inputmode="numeric" placeholder="0" value="{{newPledgeAmt}}" onChange="{{onPledgeAmt}}" style="height: 44px; padding: 0 12px; border: 1px solid #DCCDB4; border-radius: 10px; background: #FFFDF9; color: #15264A; font-family: inherit; font-size: 16px; font-weight: 400">
+</label>
+<button type="submit" style="height: 48px; border: 0; border-radius: 12px; background: #15264A; color: #F7F1E8; font-family: Cinzel, Georgia, serif; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; cursor: pointer">Add pledge</button>
+</form>
+<sc-if value="{{noPledges}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0; padding: 20px; text-align: center; border: 1px dashed #C9A66B; border-radius: 14px; color: #E9DFCF">No pledges yet. Add a contributor above, then record payments as they come in.</p>
+</sc-if>
+<sc-for list="{{pledges}}" as="p" hint-placeholder-count="0">
+<div style="background: #F7F1E8; border: 1px solid #D9C39A; border-radius: 16px; padding: 12px 8px 12px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 26px rgba(5,12,28,0.35); position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; min-width: 0; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.name}}</span>
+<span style="padding: 4px 10px; border-radius: 999px; background: {{p.pillBg}}; color: {{p.pillColor}}; font-size: 12px; font-weight: 600; white-space: nowrap">{{p.status}}</span>
+<button type="button" onClick="{{p.remove}}" aria-label="{{p.removeLabel}}" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: #5A6478; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</button>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; align-items: end; padding-right: 8px">
+<div style="display: flex; flex-direction: column"><span style="font-size: 11px; color: #5A6478">Pledged</span><span style="font-size: 14px; font-weight: 500">{{p.pledged}}</span></div>
+<label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #5A6478">Received
+<input type="text" inputmode="numeric" placeholder="0" value="{{p.received}}" onChange="{{p.onReceived}}" style="height: 40px; min-width: 0; padding: 0 10px; border: 1px solid #DCCDB4; border-radius: 8px; background: #FFFDF9; color: #15264A; font-family: inherit; font-size: 16px">
+</label>
+<div style="display: flex; flex-direction: column"><span style="font-size: 11px; color: #5A6478">Balance</span><span style="font-size: 14px; font-weight: 500; color: {{p.balanceColor}}">{{p.balance}}</span></div>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isGuests}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 13px; color: #E9DFCF">{{guestSummary}}</span>
+<form onSubmit="{{addGuest}}" style="background: #F7F1E8; border: 1px solid #D9C39A; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 26px rgba(5,12,28,0.35); position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A6478; font-weight: 600">Guest name
+<input type="text" placeholder="e.g. Aunt Neema" value="{{newGuest}}" onChange="{{onGuestName}}" style="height: 44px; padding: 0 12px; border: 1px solid #DCCDB4; border-radius: 10px; background: #FFFDF9; color: #15264A; font-family: inherit; font-size: 16px; font-weight: 400">
+</label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A6478; font-weight: 600">Side
+<select value="{{newSide}}" onChange="{{onGuestSide}}" style="height: 44px; padding: 0 10px; border: 1px solid #DCCDB4; border-radius: 10px; background: #FFFDF9; color: #15264A; font-family: inherit; font-size: 16px; font-weight: 400">
+<option value="Groom">Groom (Emmanuel)</option>
+<option value="Bride">Bride (Lisa)</option>
+<option value="Both">Both</option>
+</select>
+</label>
+<button type="submit" style="height: 48px; border: 0; border-radius: 12px; background: #15264A; color: #F7F1E8; font-family: Cinzel, Georgia, serif; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; cursor: pointer">Add guest</button>
+</form>
+<sc-if value="{{noGuests}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0; padding: 20px; text-align: center; border: 1px dashed #C9A66B; border-radius: 14px; color: #E9DFCF">No guests yet. Add the first name above.</p>
+</sc-if>
+<sc-for list="{{guests}}" as="g" hint-placeholder-count="0">
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px 6px 8px 16px; background: #F7F1E8; border: 1px solid #D9C39A; border-radius: 14px; box-shadow: 0 10px 26px rgba(5,12,28,0.35); position: relative; isolation: isolate; overflow: hidden">
+<img src="./assets/335f1b8d3d19d696ac6c1ea610fd7e0d.jpg" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none">
+<div style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{g.name}}</span>
+<span style="font-size: 12px; color: #5A6478">{{g.side}}</span>
+</div>
+<button type="button" onClick="{{g.cycle}}" aria-label="{{g.cycleLabel}}" style="height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: {{g.pillBg}}; color: {{g.pillColor}}; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer">{{g.status}}</button>
+<button type="button" onClick="{{g.remove}}" aria-label="{{g.removeLabel}}" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: #5A6478; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+</main>
+
+<nav aria-label="Planner sections" style="position: relative; z-index: 2; flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 6px 18px; background: #0E1A30; border-top: 1px solid #C9A66B">
+<button type="button" onClick="{{goHome}}" aria-current="{{curHome}}" style="min-height: 56px; border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 600; color: {{colHome}}">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>Home</button>
+<button type="button" onClick="{{goChecklist}}" aria-current="{{curChecklist}}" style="min-height: 56px; border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 600; color: {{colChecklist}}">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><path d="M3.5 6l1.2 1.2L6.5 5M3.5 12l1.2 1.2L6.5 11M3.5 18l1.2 1.2L6.5 17"></path></svg>Checklist</button>
+<button type="button" onClick="{{goBudget}}" aria-current="{{curBudget}}" style="min-height: 56px; border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 600; color: {{colBudget}}">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"></rect><path d="M3 10h18M16 14.5h2"></path></svg>Budget</button>
+<button type="button" onClick="{{goPledges}}" aria-current="{{curPledges}}" style="min-height: 56px; border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 600; color: {{colPledges}}">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg>Pledges</button>
+<button type="button" onClick="{{goGuests}}" aria-current="{{curGuests}}" style="min-height: 56px; border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 600; color: {{colGuests}}">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3 20a6 6 0 0 1 12 0"></path><circle cx="17" cy="9" r="2.5"></circle><path d="M16 14.6a5 5 0 0 1 5 5.4"></path></svg>Guests</button>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["home","checklist","budget","pledges","guests"],"default":"home"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var t = function (id, label, phase, done) { return { id: id, label: label, phase: phase, done: !!done }; };
+    this.state = {
+      tab: (props && props.start) || 'home',
+      date: '',
+      tasks: [
+        t(1, 'Agree on the overall budget', 'Getting started'),
+        t(2, 'Set the wedding date', 'Getting started'),
+        t(3, 'Schedule the first committee meeting', 'Getting started', true),
+        t(4, 'Draft the guest list', 'Getting started'),
+        t(5, 'Book the ceremony and reception venue', 'Bookings'),
+        t(6, 'Book the caterer', 'Bookings'),
+        t(7, 'Book the photographer and videographer', 'Bookings'),
+        t(8, 'Choose the decorator', 'Bookings'),
+        t(9, 'Book the MC and music', 'Bookings'),
+        t(10, 'Print and send the invitation cards', 'Final stretch'),
+        t(11, 'Attire fittings', 'Final stretch'),
+        t(12, 'Confirm every vendor', 'Final stretch'),
+        t(13, 'Final guest headcount', 'Final stretch'),
+        t(14, 'Plan the send-off', 'Final stretch')
+      ],
+      budget: ['Venue', 'Catering', 'Decor', 'Photo and video', 'Attire', 'MC and music', 'Invitations', 'Transport'].map(function (n, i) {
+        return { id: i, name: n, vendor: '', planned: '', spent: '' };
+      }),
+      pledges: [],
+      newPledger: '',
+      newPledgeAmt: '',
+      nextPledgeId: 1,
+      guests: [],
+      newGuest: '',
+      newSide: 'Groom',
+      nextId: 1
+    };
+  }
+
+  componentDidUpdate(prev) {
+    if (prev && prev.start !== this.props.start && this.props.start) this.setState({ tab: this.props.start });
+  }
+
+  num(v) { var n = parseInt(String(v).replace(/[^0-9]/g, ''), 10); return isNaN(n) ? 0 : n; }
+  fmt(n) { return 'TZS ' + n.toLocaleString('en-US'); }
+
+  renderVals() {
+    var self = this;
+    var s = this.state;
+    var tab = s.tab;
+    var groupNum = function (val) {
+      var clean = String(val).replace(/[^0-9]/g, '');
+      return clean ? parseInt(clean, 10).toLocaleString('en-US') : '';
+    };
+
+    var dateLabel = 'Pick your date below';
+    var daysLeft = '--';
+    if (s.date) {
+      var d = new Date(s.date + 'T00:00:00');
+      if (!isNaN(d.getTime())) {
+        dateLabel = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        var today = new Date(); today.setHours(0, 0, 0, 0);
+        daysLeft = String(Math.max(0, Math.round((d - today) / 86400000)));
+      }
+    }
+
+    var done = s.tasks.filter(function (x) { return x.done; }).length;
+    var total = s.tasks.length;
+    var taskPct = total ? Math.round(done / total * 100) : 0;
+    var phaseNames = [];
+    s.tasks.forEach(function (x) { if (phaseNames.indexOf(x.phase) < 0) phaseNames.push(x.phase); });
+    var phases = phaseNames.map(function (p) {
+      return {
+        name: p,
+        items: s.tasks.filter(function (x) { return x.phase === p; }).map(function (x) {
+          return {
+            label: x.label, done: x.done, open: !x.done,
+            color: x.done ? '#5A6478' : '#15264A',
+            deco: x.done ? 'line-through' : 'none',
+            toggle: function () {
+              self.setState({ tasks: self.state.tasks.map(function (y) { return y.id === x.id ? Object.assign({}, y, { done: !y.done }) : y; }) });
+            }
+          };
+        })
+      };
+    });
+
+    var setBudget = function (id, key, val) {
+      self.setState({ budget: self.state.budget.map(function (b) { if (b.id !== id) return b; var o = Object.assign({}, b); o[key] = val; return o; }) });
+    };
+    var planned = 0, spent = 0;
+    var budget = s.budget.map(function (b) {
+      planned += self.num(b.planned); spent += self.num(b.spent);
+      return {
+        name: b.name, vendor: b.vendor, planned: b.planned, spent: b.spent,
+        vendorLabel: b.name + ' vendor name',
+        onVendor: function (e) { setBudget(b.id, 'vendor', e.target.value); },
+        onPlanned: function (e) { setBudget(b.id, 'planned', groupNum(e.target.value)); },
+        onSpent: function (e) { setBudget(b.id, 'spent', groupNum(e.target.value)); }
+      };
+    });
+    var remaining = planned - spent;
+    var budgetPct = planned ? Math.round(spent / planned * 100) : 0;
+
+    var pledgedTotal = 0, receivedTotal = 0;
+    var pledges = s.pledges.map(function (p) {
+      var pl = self.num(p.pledged), rc = self.num(p.received);
+      pledgedTotal += pl; receivedTotal += rc;
+      var bal = Math.max(0, pl - rc);
+      var st = (pl > 0 && rc >= pl) ? 'Paid in full' : (rc > 0 ? 'Partly paid' : 'Not paid');
+      var pill = st === 'Paid in full' ? ['#DDE5F0', '#1F3A66'] : (st === 'Partly paid' ? ['#F1E4CC', '#6E5118'] : ['#E9E3D8', '#4F5566']);
+      return {
+        name: p.name,
+        pledged: pl.toLocaleString('en-US'),
+        received: p.received,
+        balance: bal ? bal.toLocaleString('en-US') : '0',
+        balanceColor: bal ? '#15264A' : '#5A6478',
+        status: st, pillBg: pill[0], pillColor: pill[1],
+        removeLabel: 'Remove pledge from ' + p.name,
+        onReceived: function (e) {
+          var v = groupNum(e.target.value);
+          self.setState({ pledges: self.state.pledges.map(function (y) { return y.id === p.id ? Object.assign({}, y, { received: v }) : y; }) });
+        },
+        remove: function () {
+          self.setState({ pledges: self.state.pledges.filter(function (y) { return y.id !== p.id; }) });
+        }
+      };
+    });
+    var outstanding = Math.max(0, pledgedTotal - receivedTotal);
+    var gap = planned - pledgedTotal;
+    var cash = receivedTotal - spent;
+    var maxBar = Math.max(planned, pledgedTotal, receivedTotal, spent, 1);
+    var barPct = function (v) { return Math.round(v / maxBar * 100); };
+    var pctOf = function (a) { return planned ? Math.round(a / planned * 100) + '%' : '--'; };
+
+    var statusStyle = { Pending: ['#F1E4CC', '#6E5118'], Confirmed: ['#DDE5F0', '#1F3A66'], Declined: ['#F3E0DC', '#8A3A30'] };
+    var nextStatus = { Pending: 'Confirmed', Confirmed: 'Declined', Declined: 'Pending' };
+    var guests = s.guests.map(function (g) {
+      return {
+        name: g.name,
+        side: g.side === 'Both' ? 'Both sides' : (g.side === 'Groom' ? "Groom's side" : "Bride's side"),
+        status: g.status,
+        pillBg: statusStyle[g.status][0], pillColor: statusStyle[g.status][1],
+        cycleLabel: g.name + ': ' + g.status + '. Change RSVP',
+        removeLabel: 'Remove ' + g.name,
+        cycle: function () {
+          self.setState({ guests: self.state.guests.map(function (y) { return y.id === g.id ? Object.assign({}, y, { status: nextStatus[y.status] }) : y; }) });
+        },
+        remove: function () {
+          self.setState({ guests: self.state.guests.filter(function (y) { return y.id !== g.id; }) });
+        }
+      };
+    });
+    var confirmed = s.guests.filter(function (g) { return g.status === 'Confirmed'; }).length;
+    var pendingG = s.guests.filter(function (g) { return g.status === 'Pending'; }).length;
+
+    var titles = { home: 'Wedding Planner', checklist: 'Checklist', budget: 'Budget', pledges: 'Pledges', guests: 'Guests' };
+    var go = function (t) { return function () { self.setState({ tab: t }); }; };
+    var on = '#E2C48F', off = '#A9B3C6';
+
+    return {
+      kicker: tab === 'home' ? 'Familia ya Sebastian Kinabo' : 'Emmanuel & Lisa',
+      heading: titles[tab] || titles.home,
+      isHome: tab === 'home', isChecklist: tab === 'checklist', isBudget: tab === 'budget', isPledges: tab === 'pledges', isGuests: tab === 'guests',
+      goHome: go('home'), goChecklist: go('checklist'), goBudget: go('budget'), goPledges: go('pledges'), goGuests: go('guests'),
+      colHome: tab === 'home' ? on : off, colChecklist: tab === 'checklist' ? on : off, colBudget: tab === 'budget' ? on : off, colPledges: tab === 'pledges' ? on : off, colGuests: tab === 'guests' ? on : off,
+      curHome: tab === 'home' ? 'page' : 'false', curChecklist: tab === 'checklist' ? 'page' : 'false', curBudget: tab === 'budget' ? 'page' : 'false', curPledges: tab === 'pledges' ? 'page' : 'false', curGuests: tab === 'guests' ? 'page' : 'false',
+      date: s.date,
+      onDate: function (e) { self.setState({ date: e.target.value }); },
+      dateLabel: dateLabel, daysLeft: daysLeft,
+      tasksDone: done, tasksTotal: total, taskPct: taskPct, phases: phases,
+      budget: budget,
+      plannedFmt: this.fmt(planned), spentFmt: this.fmt(spent),
+      remainingFmt: (remaining < 0 ? '-' : '') + this.fmt(Math.abs(remaining)),
+      remainingColor: remaining < 0 ? '#8A3A30' : '#15264A',
+      budgetBar: Math.min(100, budgetPct),
+      budgetBarColor: budgetPct > 100 ? '#A8473A' : '#B8945A',
+      budgetPctLabel: planned ? budgetPct + '%' : '--',
+      pledges: pledges,
+      noPledges: s.pledges.length === 0,
+      compareBars: [
+        { label: 'Budget planned', value: this.fmt(planned), pct: barPct(planned), color: '#CDBFA6' },
+        { label: 'Pledged', value: this.fmt(pledgedTotal), pct: barPct(pledgedTotal), color: '#8EA3BF' },
+        { label: 'Received', value: this.fmt(receivedTotal), pct: barPct(receivedTotal), color: '#1F3A66' },
+        { label: 'Spent', value: this.fmt(spent), pct: barPct(spent), color: '#B8945A' }
+      ],
+      pledgeCoverLabel: pctOf(pledgedTotal),
+      cashCoverLabel: pctOf(receivedTotal),
+      outstandingFmt: this.fmt(outstanding),
+      gapLabel: gap > 0 ? 'Shortfall vs budget' : 'Surplus over budget',
+      gapFmt: this.fmt(Math.abs(gap)),
+      gapColor: gap > 0 ? '#8A3A30' : '#1F3A66',
+      cashFmt: (cash < 0 ? '-' : '') + this.fmt(Math.abs(cash)),
+      cashColor: cash < 0 ? '#8A3A30' : '#15264A',
+      newPledger: s.newPledger, newPledgeAmt: s.newPledgeAmt,
+      onPledger: function (e) { self.setState({ newPledger: e.target.value }); },
+      onPledgeAmt: function (e) { self.setState({ newPledgeAmt: groupNum(e.target.value) }); },
+      addPledge: function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        var name = self.state.newPledger.trim();
+        if (!name || !self.num(self.state.newPledgeAmt)) return;
+        self.setState({
+          pledges: self.state.pledges.concat([{ id: self.state.nextPledgeId, name: name, pledged: self.state.newPledgeAmt, received: '' }]),
+          newPledger: '', newPledgeAmt: '', nextPledgeId: self.state.nextPledgeId + 1
+        });
+      },
+      guests: guests,
+      guestsTotal: s.guests.length,
+      guestsConfirmed: confirmed,
+      guestSummary: s.guests.length + ' invited · ' + confirmed + ' confirmed · ' + pendingG + ' pending',
+      noGuests: s.guests.length === 0,
+      newGuest: s.newGuest, newSide: s.newSide,
+      onGuestName: function (e) { self.setState({ newGuest: e.target.value }); },
+      onGuestSide: function (e) { self.setState({ newSide: e.target.value }); },
+      addGuest: function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        var name = self.state.newGuest.trim();
+        if (!name) return;
+        self.setState({
+          guests: self.state.guests.concat([{ id: self.state.nextId, name: name, side: self.state.newSide, status: 'Pending' }]),
+          newGuest: '', nextId: self.state.nextId + 1
+        });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

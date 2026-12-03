@@ -1,0 +1,78 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 1840,
+      "title": "Wedding Planner",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Mobile.dc.html",
+      "x": 0,
+      "y": 2240,
+      "w": 390,
+      "h": 844,
+      "title": "Mobile · Home",
+      "is_interactive": true,
+      "radius": 40
+    },
+    {
+      "file": "MobileChecklist.dc.html",
+      "x": 470,
+      "y": 2240,
+      "w": 390,
+      "h": 844,
+      "title": "Mobile · Checklist",
+      "is_interactive": true,
+      "radius": 40
+    },
+    {
+      "file": "MobileBudget.dc.html",
+      "x": 940,
+      "y": 2240,
+      "w": 390,
+      "h": 844,
+      "title": "Mobile · Budget",
+      "is_interactive": true,
+      "radius": 40
+    },
+    {
+      "file": "MobilePledges.dc.html",
+      "x": 1410,
+      "y": 2240,
+      "w": 390,
+      "h": 844,
+      "title": "Mobile · Pledges",
+      "is_interactive": true,
+      "radius": 40
+    },
+    {
+      "file": "MobileGuests.dc.html",
+      "x": 1880,
+      "y": 2240,
+      "w": 390,
+      "h": 844,
+      "title": "Mobile · Guests",
+      "is_interactive": true,
+      "radius": 40
+    }
+  ],
+  "annotations": [
+    {
+      "id": "mobile_title",
+      "x": 0,
+      "y": 1960,
+      "w": 240,
+      "maxW": 2270,
+      "text": "Mobile",
+      "kind": "title1"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

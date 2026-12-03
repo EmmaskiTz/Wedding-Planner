@@ -1,0 +1,170 @@
+import { useState } from 'react';
+import { api } from '../lib/api';
+import { eatLocalToISO, eventDateTime, isoToEatLocal, money, pct, signedMoney } from '../lib/format';
+import { useStore } from '../lib/store';
+import type { Notice, PublicState } from '../lib/types';
+import { noticeMessage, openWhatsApp } from '../lib/whatsapp';
+import { Bar, Button, Card, Field, FormSheet, Icon, IconButton, Kicker, useConfirm } from './ui';
+
+export function budgetTotals(s: PublicState) {
+  const planned = s.categories.reduce((a, c) => a + c.planned, 0);
+  const spent = s.categories.reduce((a, c) => a + c.spent, 0);
+  return { planned, spent };
+}
+
+/** Budget vs pledged vs received vs spent: the money picture in one card. */
+export function PoolPanel({ s }: { s: PublicState }) {
+  const { t } = useStore();
+  const { planned, spent } = budgetTotals(s);
+  const { pledged, received, outstanding } = s.totals;
+  const max = Math.max(planned, pledged, received, spent, 1);
+  const gap = planned - pledged;
+  const cash = received - spent;
+  const rows = [
+    { label: t('pool.planned'), value: planned, color: 'var(--bar-planned)' },
+    { label: t('pool.pledged'), value: pledged, color: 'var(--bar-pledged)' },
+    { label: t('pool.received'), value: received, color: 'var(--bar-received)' },
+    { label: t('pool.spent'), value: spent, color: 'var(--bar-spent)' },
+  ];
+  return (
+    <Card className="pool">
+      <Kicker>{t('pool.title')}</Kicker>
+      <div className="pool-bars">
+        {rows.map((r) => (
+          <div key={r.label} className="pool-row">
+            <div className="row-between">
+              <span>{r.label}</span>
+              <strong>{money(r.value)}</strong>
+            </div>
+            <Bar value={(r.value / max) * 100} color={r.color} thick />
+          </div>
+        ))}
+      </div>
+      <dl className="kv-grid">
+        <div><dt>{t('pool.pledges_cover')}</dt><dd>{planned ? `${pct(pledged, planned)}%` : '--'}</dd></div>
+        <div><dt>{t('pool.cash_covers')}</dt><dd>{planned ? `${pct(received, planned)}%` : '--'}</dd></div>
+        <div><dt>{t('pool.to_collect')}</dt><dd>{money(outstanding)}</dd></div>
+        <div>
+          <dt>{gap > 0 ? t('pool.shortfall') : t('pool.surplus')}</dt>
+          <dd className={gap > 0 ? 'neg' : 'pos'}>{money(Math.abs(gap))}</dd>
+        </div>
+        <div className="span-all">
+          <dt>{t('pool.cash_on_hand')}</dt>
+          <dd className={cash < 0 ? 'neg' : ''}>{signedMoney(cash)}</dd>
+        </div>
+      </dl>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- notices
+
+export function pickFeatured(notices: Notice[]): { featured: Notice | null; rest: Notice[] } {
+  const upcoming = notices
+    .filter((n) => n.starts_at)
+    .sort((a, b) => Date.parse(a.starts_at!) - Date.parse(b.starts_at!));
+  const featured = upcoming[0] ?? notices[0] ?? null;
+  return { featured, rest: notices.filter((n) => n !== featured) };
+}
+
+export function NoticeCard({ n, featured, onEdit }: { n: Notice; featured?: boolean; onEdit?: () => void }) {
+  const { t, lang, data } = useStore();
+  return (
+    <article className={featured ? 'notice notice-featured' : 'notice card'}>
+      <div className="notice-top">
+        {featured ? <Kicker>{t('home.next_up')}</Kicker> : n.pinned ? <span className="pinned"><Icon name="star" size={13} /> {t('home.pinned')}</span> : <span />}
+        <div className="notice-actions">
+          <IconButton icon="whatsapp" label={t('common.share')} onClick={() => data && openWhatsApp(noticeMessage(n, data, lang))} />
+          {onEdit && <IconButton icon="edit" label={t('notice.edit')} onClick={onEdit} />}
+        </div>
+      </div>
+      <h3>{n.title}</h3>
+      {(n.starts_at || n.place) && (
+        <div className="notice-meta">
+          {n.starts_at && <span><Icon name="calendar" size={16} />{eventDateTime(n.starts_at, lang)}</span>}
+          {n.place && <span><Icon name="pin" size={16} />{n.place}</span>}
+        </div>
+      )}
+      {n.body && <p className="notice-body">{n.body}</p>}
+    </article>
+  );
+}
+
+export function NoticeSheet({ notice, onClose }: { notice: Notice | null; onClose: () => void }) {
+  const { t, run } = useStore();
+  const [title, setTitle] = useState(notice?.title ?? '');
+  const [when, setWhen] = useState(isoToEatLocal(notice?.starts_at ?? null));
+  const [place, setPlace] = useState(notice?.place ?? '');
+  const [body, setBody] = useState(notice?.body ?? '');
+  const [pinned, setPinned] = useState(notice?.pinned ?? false);
+  const [confirmNode, ask] = useConfirm();
+
+  return (
+    <FormSheet title={notice ? t('notice.edit') : t('notice.new')} onClose={onClose}
+      extra={notice && (
+        <Button variant="danger" icon="trash" onClick={async () => {
+          if (!(await ask(t('notice.delete_confirm')))) return;
+          const r = await run((tok) => api.remove(tok, 'notice', notice.id), 'common.deleted');
+          if (r.ok) onClose();
+        }}>{t('common.delete')}</Button>
+      )}
+      onSubmit={async () => {
+        const r = await run((tok) => api.save(tok, 'notice', {
+          id: notice?.id, title, body, place, pinned, starts_at: eatLocalToISO(when),
+        }), 'common.saved');
+        return r.ok;
+      }}>
+      <Field label={t('notice.title')}>{(id) =>
+        <input id={id} value={title} required maxLength={120} placeholder={t('notice.title_ph')} autoFocus
+          onChange={(e) => setTitle(e.target.value)} />}
+      </Field>
+      <Field label={`${t('notice.when')} (${t('common.optional')})`} hint={t('notice.expiry_hint')}>{(id) =>
+        <input id={id} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />}
+      </Field>
+      <Field label={`${t('notice.place')} (${t('common.optional')})`}>{(id) =>
+        <input id={id} value={place} maxLength={120} onChange={(e) => setPlace(e.target.value)} />}
+      </Field>
+      <Field label={`${t('notice.body')} (${t('common.optional')})`} hint={`${body.length} / 280`}>{(id) =>
+        <textarea id={id} value={body} maxLength={280} rows={3} onChange={(e) => setBody(e.target.value)} />}
+      </Field>
+      <label className="check">
+        <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
+        {t('notice.pinned')}
+      </label>
+      {confirmNode}
+    </FormSheet>
+  );
+}
+
+// ---------------------------------------------------------------- unlock
+
+export function UnlockSheet({ onClose }: { onClose: () => void }) {
+  const { t, unlock } = useStore();
+  const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <FormSheet title={t('access.title')} onClose={onClose} saveLabel={t('access.go')}
+      onSubmit={async () => {
+        setError(null);
+        const err = await unlock(phone, pin);
+        if (err) {
+          setError(err);
+          setPin('');
+          return false;
+        }
+        return true;
+      }}>
+      <p className="muted">{t('access.intro')}</p>
+      <Field label={t('common.phone')}>{(id) =>
+        <input id={id} type="tel" inputMode="tel" autoComplete="tel" required placeholder="07XX XXX XXX" value={phone}
+          autoFocus onChange={(e) => setPhone(e.target.value)} />}
+      </Field>
+      <Field label={t('access.pin')}>{(id) =>
+        <input id={id} type="password" inputMode="numeric" autoComplete="current-password" pattern="\d{4}" maxLength={4}
+          required value={pin} className="pin-input" onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} />}
+      </Field>
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </FormSheet>
+  );
+}

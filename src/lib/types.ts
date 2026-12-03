@@ -1,0 +1,151 @@
+export type Side = 'groom' | 'bride' | 'both';
+export type Method = 'mpesa' | 'tigopesa' | 'airtel' | 'halopesa' | 'cash' | 'bank' | 'other';
+export type Rsvp = 'pending' | 'confirmed' | 'declined';
+export type Role = 'admin' | 'operator';
+
+export const METHODS: Method[] = ['mpesa', 'tigopesa', 'airtel', 'halopesa', 'cash', 'bank', 'other'];
+export const SIDES: Side[] = ['groom', 'bride', 'both'];
+
+export interface Settings {
+  family_title: string;
+  couple_names: string;
+  wedding_date: string | null;
+  venue: string;
+}
+
+export interface Totals {
+  pledged: number;
+  received: number;
+  outstanding: number;
+  contributors: number;
+  paid_full: number;
+  partly: number;
+  not_paid: number;
+  no_pledge: number;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  planned: number;
+  spent: number;
+  sort: number;
+}
+
+export interface Task {
+  id: string;
+  label: string;
+  phase: string;
+  done: boolean;
+  sort: number;
+}
+
+export interface Notice {
+  id: string;
+  title: string;
+  body: string;
+  starts_at: string | null;
+  place: string;
+  pinned: boolean;
+  created_at: string;
+}
+
+export interface GuestCounts {
+  total: number;
+  confirmed: number;
+  pending: number;
+  declined: number;
+}
+
+/** What anyone with the link sees. */
+export interface PublicState {
+  settings: Settings;
+  totals: Totals;
+  categories: Category[];
+  tasks: Task[];
+  guest_counts: GuestCounts;
+  notices: Notice[];
+  revision: number;
+}
+
+export interface Contributor {
+  id: string;
+  name: string;
+  phone: string;
+  side: Side;
+  group_name: string;
+  pledged: number;
+  note: string;
+  created_at: string;
+}
+
+export interface Payment {
+  id: string;
+  contributor_id: string;
+  amount: number;
+  paid_on: string;
+  method: Method;
+  reference: string;
+  note: string;
+  recorded_by: string | null;
+  created_at: string;
+}
+
+export interface Expense {
+  id: string;
+  category_id: string;
+  vendor: string;
+  amount: number;
+  spent_on: string;
+  method: Method;
+  note: string;
+  recorded_by: string | null;
+  created_at: string;
+}
+
+export interface Guest {
+  id: string;
+  name: string;
+  side: Side;
+  status: Rsvp;
+}
+
+export interface OperatorInfo {
+  id: string;
+  name: string;
+  /** Only present for admins. */
+  phone?: string;
+  role?: Role;
+  active?: boolean;
+  locked?: boolean;
+}
+
+export interface Me {
+  id: string;
+  name: string;
+  role: Role;
+  phone: string;
+}
+
+/** What an unlocked operator sees. */
+export interface OperatorState extends PublicState {
+  me: Me;
+  contributors: Contributor[];
+  payments: Payment[];
+  expenses: Expense[];
+  guests: Guest[];
+  operators: OperatorInfo[];
+}
+
+export type Entity = 'contributor' | 'payment' | 'category' | 'expense' | 'notice' | 'task' | 'guest';
+
+export interface ActivityEntry {
+  id: number;
+  at: string;
+  operator_name: string | null;
+  action: 'create' | 'update' | 'delete' | 'restore' | 'pin_reset' | 'purge';
+  entity: string;
+  entity_id: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+}
