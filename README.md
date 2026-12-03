@@ -38,7 +38,7 @@ Money is in TZS. Pledges and payments form one shared pool compared with the tot
 
 2. **Local settings.** Copy `.env.example` to `.env.local` and fill in the project URL, the anon key and the service role key (Project Settings > API). `.env.local` is never committed.
 
-3. **First admin.** Run `npm install` and then `npm run seed-admin` and answer the questions (name, phone, PIN). Running it again with the same phone resets that admin's PIN.
+3. **First admin.** Run `npm install` and then `npm run seed-admin` and answer the questions (name, phone, PIN). Running it again with the same phone resets that admin's PIN. For the hosted project, put its URL and keys in a git-ignored `.env.remote` and run `npm run seed-admin:remote` instead.
 
 4. **Vercel.** Import the GitHub repo in Vercel (it detects Vite). Add two environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Never add the service role key to Vercel.
 
