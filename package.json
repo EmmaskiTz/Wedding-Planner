@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "seed-admin": "node scripts/seed-admin.mjs",
-    "test:db": "docker exec -i supabase_db_wedding-planner psql -U postgres -d postgres -q -X -A -t -v ON_ERROR_STOP=1 < supabase/tests/smoke.sql"
+    "test:db": "docker exec -i supabase_db_wedding-planner psql -U postgres -d postgres -q -X -A -t -v ON_ERROR_STOP=1 < supabase/tests/smoke.sql",
+    "seed-admin:remote": "node scripts/seed-admin.mjs --env .env.remote"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

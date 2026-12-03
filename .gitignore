@@ -9,3 +9,7 @@ dev-dist
 supabase/.branches
 supabase/.temp
 *.tsbuildinfo
+
+# credentials kept next to the project, never commit
+*.txt
+!**/README*.txt

@@ -3,8 +3,10 @@
 //   npm run seed-admin
 //
 // It asks for the name, phone and a 4 digit PIN. It reads VITE_SUPABASE_URL and
-// SUPABASE_SERVICE_ROLE_KEY from .env.local (or the environment). The service
-// role key never goes into the app or the repo.
+// SUPABASE_SERVICE_ROLE_KEY from .env.local (or the file given with --env, or
+// the environment). The service role key never goes into the app or the repo.
+//
+//   npm run seed-admin:remote     uses .env.remote (the hosted project)
 import { readFileSync, existsSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
@@ -16,8 +18,19 @@ function loadEnv(file) {
     if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
   }
 }
-loadEnv('.env.local');
-loadEnv('.env');
+const args = process.argv.slice(2);
+const envAt = args.indexOf('--env');
+const envFile = envAt >= 0 ? args.splice(envAt, 2)[1] : null;
+if (envFile) {
+  if (!existsSync(envFile)) {
+    console.error(`No such file: ${envFile}`);
+    process.exit(1);
+  }
+  loadEnv(envFile);
+} else {
+  loadEnv('.env.local');
+  loadEnv('.env');
+}
 
 const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -27,9 +40,9 @@ if (!url || !key) {
 }
 
 const rl = createInterface({ input, output });
-const name = (process.argv[2] ?? (await rl.question('Admin name: '))).trim();
-const phone = (process.argv[3] ?? (await rl.question('Phone (e.g. 0712 345 678): '))).trim();
-const pin = (process.argv[4] ?? (await rl.question('4 digit PIN: '))).trim();
+const name = (args[0] ?? (await rl.question('Admin name: '))).trim();
+const phone = (args[1] ?? (await rl.question('Phone (e.g. 0712 345 678): '))).trim();
+const pin = (args[2] ?? (await rl.question('4 digit PIN: '))).trim();
 rl.close();
 
 const res = await fetch(`${url}/rest/v1/rpc/seed_admin`, {
@@ -41,4 +54,4 @@ if (!res.ok) {
   console.error('Failed:', res.status, await res.text());
   process.exit(1);
 }
-console.log(`Admin "${name}" is ready. Unlock the app with ${phone} and the PIN.`);
+console.log(`Admin "${name}" is ready on ${url}. Unlock the app with ${phone} and the PIN.`);
