@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { InstallBanner, UnlockSheet } from './components/shared';
-import { Button, Floral, Icon, Toasts, type IconName } from './components/ui';
+import { Backdrop, Button, Floral, Icon, Toasts, type IconName } from './components/ui';
 import { configured } from './lib/api';
 import { clockTime } from './lib/format';
 import type { TKey } from './lib/i18n';
@@ -60,6 +60,7 @@ export function App() {
 
   return (
     <div className="app">
+      <Backdrop />
       <Floral className="bg-floral bg-floral-top" />
       <Floral className="bg-floral bg-floral-bottom" />
 

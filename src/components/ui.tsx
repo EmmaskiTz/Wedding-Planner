@@ -46,6 +46,31 @@ export type IconName = keyof typeof paths;
 
 // ---------------------------------------------------------------- ornaments (from the design)
 
+// Fixed positions so the sparkles never jump between renders: [left %, size px, delay s, duration s].
+const sparkles: [number, number, number, number][] = [
+  [6, 3, 0, 19], [14, 2, 7, 23], [23, 4, 3, 21], [31, 2, 12, 26], [39, 3, 5, 20],
+  [47, 2, 15, 24], [55, 4, 1, 22], [63, 2, 9, 27], [71, 3, 4, 19], [79, 2, 13, 25],
+  [87, 4, 6, 21], [94, 2, 10, 23], [18, 3, 17, 28], [68, 3, 18, 24],
+];
+
+/** Slow-moving glows and rising gold sparkles behind the app. Still when reduced motion is asked for. */
+export function Backdrop() {
+  return (
+    <div className="backdrop" aria-hidden="true">
+      <div className="glow glow-gold" />
+      <div className="glow glow-blue" />
+      <div className="glow glow-cream" />
+      {sparkles.map(([left, size, delay, dur], i) => (
+        <span
+          key={i}
+          className="sparkle"
+          style={{ left: `${left}%`, width: size, height: size, animationDelay: `-${delay}s`, animationDuration: `${dur}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function Floral({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 420 420" aria-hidden="true" className={className}>
