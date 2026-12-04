@@ -1,5 +1,5 @@
 import { translate, type Lang } from './i18n';
-import { daysUntil, eventDateTime, money, pct, type PledgeRow } from './format';
+import { daysUntil, eventDateTime, longDate, money, pct, type PledgeRow } from './format';
 import type { Notice, PublicState } from './types';
 
 /** Opens WhatsApp with the text ready to send, to a number if given. */
@@ -30,6 +30,10 @@ export function summaryMessage(s: PublicState, lang: Lang): string {
     `${t('wa.summary_title')}`,
   ];
   if (days !== null && days >= 0) lines.push(t('wa.days', { n: days }));
+  const dl = daysUntil(s.settings.deadline_date);
+  if (s.settings.deadline_date && dl !== null && dl >= 0) {
+    lines.push(t('wa.deadline', { date: longDate(s.settings.deadline_date, lang), n: dl }));
+  }
   lines.push(
     '',
     `${t('pool.planned')}: ${money(planned)}`,

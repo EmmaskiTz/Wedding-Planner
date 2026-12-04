@@ -36,6 +36,13 @@ select public.op_restore((select tok from t), 'contributors', (select (row->>'id
 select public.get_public_state() -> 'totals' ->> 'pledged' as pledged_after_restore;
 select jsonb_array_length(public.op_activity((select tok from t))) as log_entries;
 select string_agg(distinct (a->>'action'), ',') as actions from jsonb_array_elements(public.op_activity((select tok from t))) a;
+-- event deadline: saved and shown publicly, refused when after the wedding or not a date
+select public.op_save_settings((select tok from t), '{"wedding_date":"2027-02-06","deadline_date":"2027-01-30"}');
+select public.get_public_state()->'settings'->>'deadline_date' = '2027-01-30' as deadline_saved;
+do $$ begin perform public.op_save_settings((select tok from t), '{"deadline_date":"2027-02-07"}'); raise exception 'late deadline accepted'; exception when raise_exception then if sqlerrm <> 'deadline_after_wedding' then raise; end if; end $$;
+do $$ begin perform public.op_save_settings((select tok from t), '{"deadline_date":"soon"}'); raise exception 'bad deadline accepted'; exception when raise_exception then if sqlerrm <> 'invalid_date:deadline_date' then raise; end if; end $$;
+select public.op_save_settings((select tok from t), '{"deadline_date":""}');
+select public.get_public_state()->'settings'->'deadline_date' = 'null'::jsonb as deadline_cleared;
 -- rename a phase: every task in it moves, the old name is gone, a blank name is refused
 create temp table ph as select count(*) as n from jsonb_array_elements(public.get_public_state()->'tasks') x where x->>'phase' = 'Bookings';
 do $$ begin if (select n from ph) = 0 then raise exception 'no Bookings tasks to rename'; end if; end $$;

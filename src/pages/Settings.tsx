@@ -55,14 +55,15 @@ function EventForm({ op }: { op: OperatorState }) {
   const s = op.settings;
   const [couple, setCouple] = useState(s.couple_names);
   const [date, setDate] = useState(s.wedding_date ?? '');
+  const [deadline, setDeadline] = useState(s.deadline_date ?? '');
   const [venue, setVenue] = useState(s.venue);
   const [busy, setBusy] = useState(false);
-  const dirty = couple !== s.couple_names || date !== (s.wedding_date ?? '') || venue !== s.venue;
+  const dirty = couple !== s.couple_names || date !== (s.wedding_date ?? '') || deadline !== (s.deadline_date ?? '') || venue !== s.venue;
   return (
     <Card as="form" className="form" onSubmit={async (e: React.FormEvent) => {
       e.preventDefault();
       setBusy(true);
-      await run((tok) => api.saveSettings(tok, { family_title: s.family_title, couple_names: couple, wedding_date: date, venue }), 'common.saved');
+      await run((tok) => api.saveSettings(tok, { family_title: s.family_title, couple_names: couple, wedding_date: date, deadline_date: deadline, venue }), 'common.saved');
       setBusy(false);
     }}>
       <h2 className="section-title dark">{t('settings.event')}</h2>
@@ -70,15 +71,19 @@ function EventForm({ op }: { op: OperatorState }) {
         <Field label={t('settings.couple_names')}>{(id) =>
           <input id={id} value={couple} required maxLength={80} onChange={(e) => setCouple(e.target.value)} />}
         </Field>
+        <Field label={t('settings.venue')}>{(id) =>
+          <input id={id} value={venue} maxLength={120} onChange={(e) => setVenue(e.target.value)} />}
+        </Field>
       </div>
       <div className="form-row">
         <Field label={t('settings.wedding_date')}>{(id) =>
           <input id={id} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}
         </Field>
-        <Field label={t('settings.venue')}>{(id) =>
-          <input id={id} value={venue} maxLength={120} onChange={(e) => setVenue(e.target.value)} />}
+        <Field label={t('settings.deadline_date')}>{(id) =>
+          <input id={id} type="date" value={deadline} max={date || undefined} onChange={(e) => setDeadline(e.target.value)} />}
         </Field>
       </div>
+      <p className="hint">{t('settings.deadline_hint')}</p>
       <div className="actions">
         <button type="submit" className="btn btn-primary" disabled={!dirty || busy}>{busy ? t('common.saving') : t('common.save')}</button>
       </div>

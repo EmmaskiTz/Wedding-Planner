@@ -10,6 +10,7 @@ export interface Settings {
   family_title: string;
   couple_names: string;
   wedding_date: string | null;
+  deadline_date: string | null;
   venue: string;
 }
 

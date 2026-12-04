@@ -123,6 +123,7 @@ const dict = {
   'err.invalid_phone': { sw: 'Weka namba ya simu sahihi.', en: 'Enter a valid phone number.' },
   'err.phone_taken': { sw: 'Namba hii tayari ina mhariri.', en: 'This number already belongs to an operator.' },
   'err.last_admin': { sw: 'Lazima abaki angalau msimamizi mmoja.', en: 'There must always be at least one active admin.' },
+  'err.deadline_after_wedding': { sw: 'Mwisho wa maandalizi lazima uwe kabla ya siku ya harusi.', en: 'The preparations deadline must be on or before the wedding day.' },
   'err.category_has_expenses': {
     sw: 'Kundi hili lina matumizi. Futa au hamisha matumizi kwanza.',
     en: 'This category has expenses. Delete or move them first.',
@@ -134,6 +135,10 @@ const dict = {
   'home.days_to_go': { sw: 'Siku zilizobaki', en: 'Days to go' },
   'home.today': { sw: 'Ni leo!', en: 'It is today!' },
   'home.no_date': { sw: 'Tarehe bado haijapangwa', en: 'Date not set yet' },
+  'home.days_to_deadline': { sw: 'Siku hadi mwisho wa maandalizi', en: 'Days to the preparations deadline' },
+  'home.deadline_today': { sw: 'Leo ni mwisho wa maandalizi', en: 'Preparations deadline is today' },
+  'home.deadline_on': { sw: 'Mwisho: {date}', en: 'Deadline: {date}' },
+  'home.wedding_on': { sw: 'Harusi: {date}', en: 'Wedding: {date}' },
   'home.next_up': { sw: 'Kinachofuata', en: 'Next up' },
   'home.notices': { sw: 'Matangazo', en: 'Notices' },
   'home.no_notices': { sw: 'Hakuna tangazo kwa sasa.', en: 'No announcements right now.' },
@@ -293,6 +298,8 @@ const dict = {
   'settings.couple_names': { sw: 'Majina ya maharusi', en: 'Couple names' },
   'settings.wedding_date': { sw: 'Tarehe ya harusi', en: 'Wedding date' },
   'settings.venue': { sw: 'Ukumbi', en: 'Venue' },
+  'settings.deadline_date': { sw: 'Mwisho wa maandalizi', en: 'Preparations deadline' },
+  'settings.deadline_hint': { sw: 'Si lazima. Siku zinahesabiwa hadi tarehe hii, kisha hadi siku ya harusi.', en: 'Optional. The countdown runs to this date, then to the wedding day.' },
   'settings.operators': { sw: 'Wahariri', en: 'Operators' },
   'settings.add_operator': { sw: 'Mhariri mpya', en: 'New operator' },
   'settings.edit_operator': { sw: 'Hariri mhariri', en: 'Edit operator' },
@@ -343,6 +350,7 @@ const dict = {
   // WhatsApp messages
   'wa.summary_title': { sw: 'Muhtasari wa maandalizi', en: 'Planning summary' },
   'wa.days': { sw: 'Siku zilizobaki: {n}', en: 'Days to go: {n}' },
+  'wa.deadline': { sw: 'Mwisho wa maandalizi: {date} (siku {n})', en: 'Preparations deadline: {date} ({n} days)' },
   'wa.balance': {
     sw: 'Habari {name}, asante kwa mchango wako kwa harusi ya {couple}.\nAhadi: {pledged}\nUmelipa: {received}\nSalio: {balance}\nMungu akubariki.',
     en: 'Hello {name}, thank you for your support for the wedding of {couple}.\nPledged: {pledged}\nPaid: {received}\nBalance: {balance}\nGod bless you.',
@@ -380,6 +388,7 @@ export function errorKey(code: string): TKey {
     phone_taken: 'err.phone_taken',
     last_admin: 'err.last_admin',
     category_has_expenses: 'err.category_has_expenses',
+    deadline_after_wedding: 'err.deadline_after_wedding',
     not_deleted: 'err.not_deleted',
   };
   return known[base] ?? 'err.unknown';

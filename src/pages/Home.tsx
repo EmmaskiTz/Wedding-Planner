@@ -12,6 +12,9 @@ export function Home() {
   if (!data) return null;
   const s = data.settings;
   const days = daysUntil(s.wedding_date);
+  // While a deadline is ahead (and the wedding has not passed), count down to it.
+  const dlDays = daysUntil(s.deadline_date);
+  const toDeadline = dlDays !== null && dlDays >= 0 && (days === null || days >= 0);
   const { planned, spent } = budgetTotals(data);
   const tasksDone = data.tasks.filter((x) => x.done).length;
   const { featured, rest } = pickFeatured(data.notices);
@@ -25,14 +28,31 @@ export function Home() {
             <div className="hero-frame" aria-hidden="true" />
             <Divider />
             <h1 className="hero-names">{s.couple_names}</h1>
-            {days !== null && days > 0 && (
+            {toDeadline ? (
               <>
-                <span className="hero-days">{days}</span>
-                <span className="hero-days-label">{t('home.days_to_go')}</span>
+                {dlDays > 0 ? (
+                  <>
+                    <span className="hero-days">{dlDays}</span>
+                    <span className="hero-days-label">{t('home.days_to_deadline')}</span>
+                  </>
+                ) : <span className="hero-days-label hero-today">{t('home.deadline_today')}</span>}
+                <span className="hero-date">{t('home.deadline_on', { date: longDate(s.deadline_date!, lang) })}</span>
+                <span className="hero-date">
+                  {s.wedding_date ? t('home.wedding_on', { date: longDate(s.wedding_date, lang) }) : t('home.no_date')}
+                </span>
+              </>
+            ) : (
+              <>
+                {days !== null && days > 0 && (
+                  <>
+                    <span className="hero-days">{days}</span>
+                    <span className="hero-days-label">{t('home.days_to_go')}</span>
+                  </>
+                )}
+                {days === 0 && <span className="hero-days-label hero-today">{t('home.today')}</span>}
+                <span className="hero-date">{s.wedding_date ? longDate(s.wedding_date, lang) : t('home.no_date')}</span>
               </>
             )}
-            {days === 0 && <span className="hero-days-label hero-today">{t('home.today')}</span>}
-            <span className="hero-date">{s.wedding_date ? longDate(s.wedding_date, lang) : t('home.no_date')}</span>
             {s.venue && <span className="hero-date">{s.venue}</span>}
           </header>
 
