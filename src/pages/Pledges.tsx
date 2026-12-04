@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { PoolPanel } from '../components/shared';
+import { ExportButton, PoolPanel } from '../components/shared';
 import {
   AmountInput, Bar, Button, Card, Chips, Empty, Field, FormSheet, Icon, IconButton, Kicker, Pill, Segmented, Sheet, useConfirm,
 } from '../components/ui';
@@ -79,6 +79,7 @@ function OperatorPledges({ op }: { op: OperatorState }) {
         <div className="actions">
           <Button icon="plus" onClick={() => setEditContributor('new')}>{t('pledges.add_contributor')}</Button>
           <Button icon="plus" variant="gold" onClick={() => setEditPayment({})}>{t('pledges.add_payment')}</Button>
+          <ExportButton kind="pledges" label={t('xl.pledges')} />
         </div>
       </Card>
 
@@ -161,7 +162,7 @@ function ContributorList({ rows, onOpen }: { rows: PledgeRow[]; onOpen: (id: str
         { value: 'overpaid', label: t('pstatus.overpaid'), count: count('overpaid') },
         { value: 'no_pledge', label: t('pstatus.no_pledge'), count: count('no_pledge') },
       ] as { value: StatusFilter; label: string; count: number }[])
-        .filter((o) => o.value === 'all' || o.value === status || o.count > 0)} />
+        .filter((o) => ALWAYS_SHOWN.includes(o.value) || o.value === status || o.count > 0)} />
 
       {rows.length === 0 && <Empty>{t('pledges.empty')}</Empty>}
       {rows.length > 0 && list.length === 0 && <Empty>{t('pledges.no_match')}</Empty>}
@@ -194,6 +195,9 @@ function ContributorList({ rows, onOpen }: { rows: PledgeRow[]; onOpen: (id: str
     </section>
   );
 }
+
+/** Filters that always show, even at zero. The rarer ones appear once they have someone. */
+const ALWAYS_SHOWN: StatusFilter[] = ['all', 'not_paid', 'partly', 'paid'];
 
 function matchStatus(s: PledgeStatus, f: StatusFilter): boolean {
   if (f === 'all') return true;
@@ -336,10 +340,13 @@ function ContributorDetail({ row, op, onClose, onEdit, onPay, onEditPayment }: {
 function ContributorForm({ contributor, groups, onClose, onCreated }: {
   contributor: Contributor | null; groups: string[]; onClose: () => void; onCreated: (id: string) => void;
 }) {
-  const { t, run } = useStore();
+  const { t, run, data } = useStore();
   const [name, setName] = useState(contributor?.name ?? '');
   const [phone, setPhone] = useState(contributor?.phone ? '+' + contributor.phone : '');
-  const [side, setSide] = useState<Side>(contributor?.side ?? 'both');
+  const [side, setSide] = useState<Side>(contributor?.side ?? 'groom');
+  // Contributions come from the groom's side. The bride's side shows only when an
+  // admin allows it in Settings, or for someone already saved on that side.
+  const sides = SIDES.filter((s) => s !== 'bride' || data?.settings.bride_side || contributor?.side === 'bride');
   const [group, setGroup] = useState(contributor?.group_name ?? '');
   const [pledged, setPledged] = useState(contributor ? groupDigits(String(contributor.pledged)) : '');
   const [note, setNote] = useState(contributor?.note ?? '');
@@ -362,7 +369,7 @@ function ContributorForm({ contributor, groups, onClose, onCreated }: {
       <div className="form-row">
         <Field label={t('common.side')}>{(id) =>
           <select id={id} value={side} onChange={(e) => setSide(e.target.value as Side)}>
-            {SIDES.map((s) => <option key={s} value={s}>{t(`side.${s}`)}</option>)}
+            {sides.map((s) => <option key={s} value={s}>{t(`side.${s}`)}</option>)}
           </select>}
         </Field>
         <Field label={t('pledges.group')}>{(id) =>
@@ -414,7 +421,7 @@ function PaymentForm({ op, payment, contributorId, onClose }: {
         const r = await run(async (tok) => {
           let cid = who;
           if (who === NEW) {
-            const c = await api.save<{ id: string }>(tok, 'contributor', { name: newName, pledged: 0 });
+            const c = await api.save<{ id: string }>(tok, 'contributor', { name: newName, pledged: 0, side: 'groom' });
             cid = c.id;
           }
           return api.save(tok, 'payment', {

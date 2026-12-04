@@ -28,6 +28,7 @@ const paths: Record<string, ReactNode> = {
   share: <><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" /></>,
   restore: <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></>,
   list: <path d="M4 6h16M4 12h16M4 18h10" />,
+  download: <><path d="M12 4v11M7 10.5l5 5 5-5" /><path d="M4 19h16" /></>,
 };
 
 export function Icon({ name, size = 18 }: { name: keyof typeof paths; size?: number }) {

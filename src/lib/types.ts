@@ -12,6 +12,8 @@ export interface Settings {
   wedding_date: string | null;
   deadline_date: string | null;
   venue: string;
+  /** Offer the bride's side on the contributor form. Missing in data cached before it existed. */
+  bride_side?: boolean;
 }
 
 export interface Totals {

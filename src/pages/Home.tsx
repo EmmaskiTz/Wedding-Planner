@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { budgetTotals, NoticeCard, NoticeSheet, pickFeatured, PoolPanel } from '../components/shared';
+import { budgetTotals, ExportButton, NoticeCard, NoticeSheet, pickFeatured, PoolPanel } from '../components/shared';
 import { Button, Card, Divider, Kicker, Stat } from '../components/ui';
 import { daysUntil, longDate, pct } from '../lib/format';
 import { useStore } from '../lib/store';
@@ -84,6 +84,7 @@ export function Home() {
             <Button variant="primary" icon="whatsapp" onClick={() => openWhatsApp(summaryMessage(data, lang))}>
               {t('home.share_summary')}
             </Button>
+            <ExportButton kind="full" label={t('xl.full')} />
           </Card>
         </div>
       </div>

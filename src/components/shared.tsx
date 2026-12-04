@@ -57,6 +57,33 @@ export function PoolPanel({ s }: { s: PublicState }) {
   );
 }
 
+/**
+ * Downloads an Excel file for operators. The spreadsheet code is large, so it
+ * loads on the first tap (and is cached for offline use after that).
+ */
+export function ExportButton({ kind, label, variant = 'light', small }: {
+  kind: 'full' | 'pledges'; label: string; variant?: 'primary' | 'light' | 'gold' | 'ghost'; small?: boolean;
+}) {
+  const { op, lang, t, toast } = useStore();
+  const [busy, setBusy] = useState(false);
+  if (!op) return null;
+  return (
+    <Button icon="download" variant={variant} small={small} disabled={busy} aria-busy={busy} onClick={async () => {
+      setBusy(true);
+      try {
+        const { downloadWorkbook } = await import('../lib/excel');
+        await downloadWorkbook(op, lang, kind);
+        toast(t('xl.done'));
+      } catch (e) {
+        console.error(e);
+        toast(t('xl.failed'), 'error');
+      } finally {
+        setBusy(false);
+      }
+    }}>{busy ? t('xl.preparing') : label}</Button>
+  );
+}
+
 // ---------------------------------------------------------------- notices
 
 export function pickFeatured(notices: Notice[]): { featured: Notice | null; rest: Notice[] } {

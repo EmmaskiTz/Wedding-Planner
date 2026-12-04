@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ExportButton } from '../components/shared';
 import { Button, Card, Empty, Field, FormSheet, IconButton, Kicker, Pill, Segmented } from '../components/ui';
 import { api, AppError } from '../lib/api';
 import { clockTime, displayPhone, money } from '../lib/format';
@@ -28,6 +29,13 @@ export function Settings() {
           <p className="link-box">{window.location.origin}</p>
         </Card>
       </div>
+      <Card>
+        <Kicker>{t('settings.reports')}</Kicker>
+        <p className="muted">{t('settings.reports_body')}</p>
+        <div className="actions">
+          <ExportButton kind="full" label={t('xl.full')} variant="primary" />
+        </div>
+      </Card>
       {isAdmin && (
         <>
           <EventForm op={op} />
@@ -57,13 +65,15 @@ function EventForm({ op }: { op: OperatorState }) {
   const [date, setDate] = useState(s.wedding_date ?? '');
   const [deadline, setDeadline] = useState(s.deadline_date ?? '');
   const [venue, setVenue] = useState(s.venue);
+  const [bride, setBride] = useState(Boolean(s.bride_side));
   const [busy, setBusy] = useState(false);
-  const dirty = couple !== s.couple_names || date !== (s.wedding_date ?? '') || deadline !== (s.deadline_date ?? '') || venue !== s.venue;
+  const dirty = couple !== s.couple_names || date !== (s.wedding_date ?? '') || deadline !== (s.deadline_date ?? '') || venue !== s.venue
+    || bride !== Boolean(s.bride_side);
   return (
     <Card as="form" className="form" onSubmit={async (e: React.FormEvent) => {
       e.preventDefault();
       setBusy(true);
-      await run((tok) => api.saveSettings(tok, { family_title: s.family_title, couple_names: couple, wedding_date: date, deadline_date: deadline, venue }), 'common.saved');
+      await run((tok) => api.saveSettings(tok, { family_title: s.family_title, couple_names: couple, wedding_date: date, deadline_date: deadline, venue, bride_side: bride }), 'common.saved');
       setBusy(false);
     }}>
       <h2 className="section-title dark">{t('settings.event')}</h2>
@@ -84,6 +94,11 @@ function EventForm({ op }: { op: OperatorState }) {
         </Field>
       </div>
       <p className="hint">{t('settings.deadline_hint')}</p>
+      <label className="check">
+        <input type="checkbox" checked={bride} onChange={(e) => setBride(e.target.checked)} />
+        {t('settings.bride_side')}
+      </label>
+      <p className="hint">{t('settings.bride_side_hint')}</p>
       <div className="actions">
         <button type="submit" className="btn btn-primary" disabled={!dirty || busy}>{busy ? t('common.saving') : t('common.save')}</button>
       </div>
