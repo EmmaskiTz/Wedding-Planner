@@ -561,6 +561,8 @@ button.row-card:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgb
 .page > .btn { align-self: flex-start; }
 .phase-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
 .phase { gap: 4px !important; }
+.phase-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; }
+.phase-head .phase-title { margin: 0; }
 .phase-title { margin: 0 0 4px; font-family: var(--serif); font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; color: var(--gold-text); }
 .task { display: flex; align-items: center; gap: 4px; }
 .task-toggle {

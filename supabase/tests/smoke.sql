@@ -36,6 +36,17 @@ select public.op_restore((select tok from t), 'contributors', (select (row->>'id
 select public.get_public_state() -> 'totals' ->> 'pledged' as pledged_after_restore;
 select jsonb_array_length(public.op_activity((select tok from t))) as log_entries;
 select string_agg(distinct (a->>'action'), ',') as actions from jsonb_array_elements(public.op_activity((select tok from t))) a;
+-- rename a phase: every task in it moves, the old name is gone, a blank name is refused
+create temp table ph as select count(*) as n from jsonb_array_elements(public.get_public_state()->'tasks') x where x->>'phase' = 'Bookings';
+do $$ begin if (select n from ph) = 0 then raise exception 'no Bookings tasks to rename'; end if; end $$;
+select public.op_rename_phase((select tok from t), 'Bookings', '  Vendors ') = (select n from ph) as renamed_all;
+do $$ begin
+  if exists (select 1 from jsonb_array_elements(public.get_public_state()->'tasks') x where x->>'phase' = 'Bookings') then raise exception 'old phase left'; end if;
+  if (select count(*) from jsonb_array_elements(public.get_public_state()->'tasks') x where x->>'phase' = 'Vendors') <> (select n from ph) then raise exception 'rename lost tasks'; end if;
+end $$;
+do $$ begin perform public.op_rename_phase((select tok from t), 'Vendors', '   '); raise exception 'blank phase accepted'; exception when raise_exception then if sqlerrm <> 'required:phase' then raise; end if; end $$;
+do $$ begin perform public.op_rename_phase('bad-token', 'Vendors', 'X'); raise exception 'rename without token'; exception when raise_exception then if sqlerrm <> 'not_authorized' then raise; end if; end $$;
+select count(*) > 0 as rename_logged from jsonb_array_elements(public.op_activity((select tok from t))) a where a->>'entity' = 'tasks' and a->'after'->>'phase' = 'Vendors';
 -- operators
 select public.op_save_operator((select tok from t), '{"name":"Op One","phone":"0655 123 456","pin":"4321"}')->>'phone' as op_phone;
 do $$ begin perform public.op_save_operator((select tok from t), jsonb_build_object('id', (public.get_operator_state((select tok from t))->'me'->>'id'), 'role', 'operator')); raise exception 'demoted last admin'; exception when raise_exception then if sqlerrm <> 'last_admin' then raise; end if; end $$;

@@ -58,6 +58,8 @@ export const api = {
     rpc<void>('op_restore', { p_token: token, p_table: table, p_id: id }),
   activity: (token: string, before?: number) =>
     rpc<ActivityEntry[]>('op_activity', { p_token: token, p_before: before ?? null, p_limit: 60 }),
+  renamePhase: (token: string, from: string, to: string) =>
+    rpc<number>('op_rename_phase', { p_token: token, p_from: from, p_to: to }),
   saveSettings: (token: string, data: Record<string, unknown>) =>
     rpc<void>('op_save_settings', { p_token: token, p_data: data }),
   saveOperator: (token: string, data: Record<string, unknown>) =>
