@@ -45,11 +45,26 @@ const phone = (args[1] ?? (await rl.question('Phone (e.g. 0712 345 678): '))).tr
 const pin = (args[2] ?? (await rl.question('4 digit PIN: '))).trim();
 rl.close();
 
-const res = await fetch(`${url}/rest/v1/rpc/seed_admin`, {
-  method: 'POST',
-  headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-  body: JSON.stringify({ p_name: name, p_phone: phone, p_pin: pin }),
-});
+// A network or DNS hiccup is retried a few times before giving up.
+let res;
+for (let attempt = 1; ; attempt++) {
+  try {
+    res = await fetch(`${url}/rest/v1/rpc/seed_admin`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_name: name, p_phone: phone, p_pin: pin }),
+    });
+    break;
+  } catch (err) {
+    const why = err.cause?.code ?? err.message;
+    if (attempt >= 4) {
+      console.error(`Could not reach ${url} (${why}). Check the internet connection and run it again.`);
+      process.exit(1);
+    }
+    console.log(`Could not reach the server (${why}), trying again...`);
+    await new Promise((r) => setTimeout(r, 2000 * attempt));
+  }
+}
 if (!res.ok) {
   console.error('Failed:', res.status, await res.text());
   process.exit(1);
