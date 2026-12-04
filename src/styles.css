@@ -504,6 +504,79 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--ink); }
   pointer-events: none;
   z-index: -1;
 }
+
+/* Petals and fireflies on the hero card. container-type lets the petals cross the card whatever its width (cqw/cqh). */
+.hero-fx {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+.petal-path {
+  position: absolute;
+  left: -14px;
+  opacity: 0;
+  animation-name: blow;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+.petal {
+  display: block;
+  border-radius: 80% 0 80% 0;
+  animation: flutter 3s ease-in-out infinite;
+  box-shadow: 0 1px 2px rgba(90, 60, 30, 0.12);
+}
+.petal-blush { background: linear-gradient(135deg, #f7dcd6, #e3aaa3); }
+.petal-ivory { background: linear-gradient(135deg, #fbf0e4, #dcc29c); }
+.petal-gold { background: linear-gradient(135deg, #f0dcb2, #c9a66b); }
+.firefly {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff1c2;
+  box-shadow: 0 0 4px 2px rgba(232, 176, 64, 0.85), 0 0 12px 4px rgba(232, 176, 64, 0.35);
+  animation-name: wander-a, blink;
+  animation-timing-function: ease-in-out, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+  will-change: transform, opacity;
+}
+.firefly-b { animation-name: wander-b, blink; }
+
+@keyframes blow {
+  0% { transform: translate(0, 0); opacity: 0; }
+  6% { opacity: 0.95; }
+  25% { transform: translate(30cqw, 9cqh); }
+  50% { transform: translate(58cqw, 22cqh); }
+  75% { transform: translate(88cqw, 27cqh); }
+  92% { opacity: 0.9; }
+  100% { transform: translate(calc(100cqw + 28px), 42cqh); opacity: 0; }
+}
+@keyframes flutter {
+  0% { transform: rotate(0deg) rotateX(0deg); }
+  50% { transform: rotate(160deg) rotateX(150deg); }
+  100% { transform: rotate(360deg) rotateX(0deg); }
+}
+@keyframes wander-a {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(12px, -10px); }
+  50% { transform: translate(-5px, -20px); }
+  75% { transform: translate(-14px, -6px); }
+}
+@keyframes wander-b {
+  0%, 100% { transform: translate(0, 0); }
+  30% { transform: translate(-10px, 8px); }
+  60% { transform: translate(8px, -14px); }
+  80% { transform: translate(14px, 4px); }
+}
+@keyframes blink {
+  0%, 100% { opacity: 0.1; }
+  45%, 60% { opacity: 1; }
+}
+
 .divider { margin: 2px 0; }
 .hero-names {
   margin: 0;
@@ -859,4 +932,5 @@ body.install-open .toasts { bottom: calc(var(--nav-h) + var(--safe-b) + 150px); 
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .hero-fx { display: none; }
 }
