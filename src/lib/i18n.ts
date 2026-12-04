@@ -285,7 +285,6 @@ const dict = {
 
   // settings
   'settings.event': { sw: 'Taarifa za sherehe', en: 'Event details' },
-  'settings.family_title': { sw: 'Jina la familia (juu)', en: 'Family title (top line)' },
   'settings.couple_names': { sw: 'Majina ya maharusi', en: 'Couple names' },
   'settings.wedding_date': { sw: 'Tarehe ya harusi', en: 'Wedding date' },
   'settings.venue': { sw: 'Ukumbi', en: 'Venue' },

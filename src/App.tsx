@@ -44,8 +44,8 @@ export function App() {
   const heading = current === 'settings' ? t('heading.settings') : t(TABS.find((x) => x.route === current)!.heading);
 
   useEffect(() => {
-    document.title = data ? `${heading} · ${data.settings.couple_names}` : heading;
-  }, [heading, data]);
+    document.title = heading;
+  }, [heading]);
 
   if (!configured) {
     return (
@@ -65,7 +65,6 @@ export function App() {
 
       <header className="topbar">
         <div className="topbar-text">
-          <p className="topbar-kicker">{data?.settings.family_title ?? ''}</p>
           <h1 className={`topbar-title ${current === 'home' ? 'topbar-title-home' : ''}`}>{heading}</h1>
         </div>
         <div className="topbar-actions">

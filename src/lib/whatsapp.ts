@@ -15,7 +15,7 @@ export function noticeMessage(n: Notice, s: PublicState, lang: Lang): string {
   if (n.starts_at) lines.push(`🗓 ${eventDateTime(n.starts_at, lang)}`);
   if (n.place) lines.push(`📍 ${n.place}`);
   if (n.body) lines.push('', n.body);
-  lines.push('', `${s.settings.family_title} · ${s.settings.couple_names}`, appLink());
+  lines.push('', s.settings.couple_names, appLink());
   return lines.join('\n');
 }
 
