@@ -23,7 +23,6 @@ export function Home() {
         <div className="home-main">
           <header className="hero">
             <div className="hero-frame" aria-hidden="true" />
-            <p className="hero-family">{s.family_title}</p>
             <Divider />
             <h1 className="hero-names">{s.couple_names}</h1>
             {days !== null && days > 0 && (
