@@ -105,9 +105,9 @@ button { cursor: pointer; }
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--gold-light);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.5;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .topbar-title {
   margin: 0;
