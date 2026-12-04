@@ -202,6 +202,12 @@ const dict = {
   'pledges.sort_balance': { sw: 'Salio kubwa kwanza', en: 'Largest balance first' },
   'pledges.sort_pledged': { sw: 'Ahadi kubwa kwanza', en: 'Largest pledge first' },
   'pledges.sort_name': { sw: 'Jina (A hadi Z)', en: 'Name (A to Z)' },
+  'pager.label': { sw: 'Kurasa', en: 'Pages' },
+  'pager.prev': { sw: 'Nyuma', en: 'Previous' },
+  'pager.next': { sw: 'Mbele', en: 'Next' },
+  'pager.range': { sw: '{from} hadi {to} kati ya {n}', en: '{from} to {to} of {n}' },
+  'pager.page': { sw: 'Ukurasa {page} kati ya {pages}', en: 'Page {page} of {pages}' },
+  'pledges.sort_received': { sw: 'Waliolipa zaidi kwanza', en: 'Most received first' },
   'pledges.sort_recent': { sw: 'Walioongezwa karibuni', en: 'Recently added' },
   'pledges.payments_total': { sw: 'Malipo {n} · {amount}', en: '{n} payments · {amount}' },
   'pledges.no_payments': { sw: 'Hakuna malipo bado.', en: 'No payments yet.' },
@@ -329,6 +335,28 @@ const dict = {
     en: 'Open this link in your phone browser, then choose "Add to Home Screen".',
   },
   'settings.language': { sw: 'Lugha', en: 'Language' },
+  'settings.installed': { sw: 'Programu imeshawekwa kwenye simu hii.', en: 'The app is already on this phone.' },
+
+  // install banner
+  'install.title': { sw: 'Weka programu kwenye simu yako', en: 'Add the app to your phone' },
+  'install.body': {
+    sw: 'Ifungue moja kwa moja kutoka skrini ya mwanzo, hata bila mtandao.',
+    en: 'Open it straight from your home screen, even without a connection.',
+  },
+  'install.button': { sw: 'Weka', en: 'Install' },
+  'install.later': { sw: 'Baadaye', en: 'Not now' },
+  'install.ios': {
+    sw: 'Gusa kitufe cha Shiriki {share} (kwenye iPhone mpya kiko ndani ya menyu ⋯), kisha chagua "Add to Home Screen".',
+    en: 'Tap the Share button {share} (on newer iPhones it is inside the ⋯ menu), then choose "Add to Home Screen".',
+  },
+  'install.manual': {
+    sw: 'Fungua menyu ya kivinjari ⋮, kisha chagua "Install app" au "Add to Home screen".',
+    en: 'Open the browser menu ⋮, then choose "Install app" or "Add to Home screen".',
+  },
+  'install.inapp': {
+    sw: 'Ili kuiweka, fungua kiungo hiki kwenye Chrome au Safari.',
+    en: 'To add it, open this link in Chrome or Safari.',
+  },
   'settings.bride_side': { sw: 'Ruhusu upande wa bibi harusi kwa wachangiaji', en: "Allow the bride's side for contributors" },
   'settings.bride_side_hint': {
     sw: 'Bila hii, wachangiaji wapya wanakuwa upande wa bwana harusi au pande zote.',

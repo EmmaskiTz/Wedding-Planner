@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ExportButton } from '../components/shared';
+import { ExportButton, InstallSteps } from '../components/shared';
 import { Button, Card, Empty, Field, FormSheet, IconButton, Kicker, Pill, Segmented } from '../components/ui';
 import { api, AppError } from '../lib/api';
+import { promptInstall, useInstall } from '../lib/install';
 import { clockTime, displayPhone, money } from '../lib/format';
 import { errorKey, type Lang, type TKey } from '../lib/i18n';
 import { useStore } from '../lib/store';
@@ -23,11 +24,7 @@ export function Settings() {
           </div>
           {!isAdmin && <p className="muted small">{t('settings.operator_view')}</p>}
         </Card>
-        <Card>
-          <Kicker>{t('settings.install')}</Kicker>
-          <p className="muted">{t('settings.install_body')}</p>
-          <p className="link-box">{window.location.origin}</p>
-        </Card>
+        <InstallCard />
       </div>
       <Card>
         <Kicker>{t('settings.reports')}</Kicker>
@@ -44,6 +41,28 @@ export function Settings() {
         </>
       )}
     </div>
+  );
+}
+
+/** Install help that fits this phone, with the real Install button where the browser offers one. */
+function InstallCard() {
+  const { t } = useStore();
+  const { mode } = useInstall();
+  return (
+    <Card>
+      <Kicker>{t('settings.install')}</Kicker>
+      {mode === 'installed' ? <p className="muted">{t('settings.installed')}</p> : (
+        <>
+          <p className="muted">{mode && mode !== 'prompt' ? <InstallSteps mode={mode} /> : t('settings.install_body')}</p>
+          {mode === 'prompt' && (
+            <div className="actions">
+              <Button variant="gold" icon="phone" onClick={() => void promptInstall()}>{t('install.button')}</Button>
+            </div>
+          )}
+        </>
+      )}
+      <p className="link-box">{window.location.origin}</p>
+    </Card>
   );
 }
 

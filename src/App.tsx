@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { UnlockSheet } from './components/shared';
+import { InstallBanner, UnlockSheet } from './components/shared';
 import { Button, Floral, Icon, Toasts, type IconName } from './components/ui';
 import { configured } from './lib/api';
 import { clockTime } from './lib/format';
@@ -142,6 +142,7 @@ export function App() {
         ))}
       </nav>
 
+      <InstallBanner />
       <Toasts />
       {unlocking && <UnlockSheet onClose={() => setUnlocking(false)} />}
     </div>

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { api } from '../lib/api';
+import { promptInstall, snoozeInstall, useInstall, type InstallMode } from '../lib/install';
 import { eatLocalToISO, eventDateTime, isoToEatLocal, money, pct, signedMoney } from '../lib/format';
 import { useStore } from '../lib/store';
 import type { Notice, PublicState } from '../lib/types';
@@ -84,7 +85,103 @@ export function ExportButton({ kind, label, variant = 'light', small }: {
   );
 }
 
+// ---------------------------------------------------------------- install
+
+/** The steps for this phone, with the iPhone Share icon drawn inline. */
+export function InstallSteps({ mode }: { mode: InstallMode }) {
+  const { t } = useStore();
+  if (mode === 'ios') {
+    const [before, after] = t('install.ios').split('{share}');
+    return <span>{before}<span className="share-glyph"><Icon name="ios-share" size={15} /></span>{after}</span>;
+  }
+  if (mode === 'manual') return <span>{t('install.manual')}</span>;
+  if (mode === 'inapp') return <span>{t('install.inapp')}</span>;
+  return <span>{t('install.body')}</span>;
+}
+
+/**
+ * A banner above the bottom tabs that invites people to add the app to their
+ * home screen. It shows on phones only, never once installed, and "Not now"
+ * hides it for two weeks.
+ */
+export function InstallBanner() {
+  const { t } = useStore();
+  const { mode, showBanner } = useInstall();
+  useEffect(() => {
+    document.body.classList.toggle('install-open', showBanner);
+    return () => document.body.classList.remove('install-open');
+  }, [showBanner]);
+  if (!showBanner) return null;
+  return (
+    <aside className="install-banner" role="dialog" aria-labelledby="install-title">
+      <span className="install-icon" aria-hidden="true"><Icon name="phone" size={22} /></span>
+      <div className="install-text">
+        <strong id="install-title">{t('install.title')}</strong>
+        <InstallSteps mode={mode} />
+      </div>
+      <div className="install-actions">
+        {mode === 'prompt' && (
+          <Button variant="gold" small onClick={() => void promptInstall()}>{t('install.button')}</Button>
+        )}
+        <Button variant="ghost" small onClick={snoozeInstall}>{t('install.later')}</Button>
+      </div>
+    </aside>
+  );
+}
+
 // ---------------------------------------------------------------- notices
+
+// ---------------------------------------------------------------- paging
+
+export const PAGE_SIZE = 10;
+
+export interface Paged<T> {
+  items: T[];
+  page: number;
+  pages: number;
+  total: number;
+  setPage: (n: number) => void;
+}
+
+/**
+ * Splits a list into pages of ten. It goes back to page 1 whenever `resetKey`
+ * changes (a new search, filter or sort), and turning a page brings the top
+ * of the list back into view.
+ */
+export function usePaged<T>(all: T[], resetKey: string, top?: RefObject<HTMLElement | null>): Paged<T> {
+  const [at, setAt] = useState({ key: resetKey, page: 1 });
+  const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
+  const page = Math.min(at.key === resetKey ? at.page : 1, pages);
+  return {
+    items: all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    page,
+    pages,
+    total: all.length,
+    setPage: (n) => {
+      setAt({ key: resetKey, page: Math.max(1, Math.min(n, pages)) });
+      const el = top?.current;
+      if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+  };
+}
+
+/** Previous and Next under a paged list, with which ones are showing. Hidden when it all fits on one page. */
+export function Pager<T>({ page, pages, total, setPage }: Paged<T>) {
+  const { t } = useStore();
+  if (pages <= 1) return null;
+  const from = (page - 1) * PAGE_SIZE + 1;
+  const to = Math.min(page * PAGE_SIZE, total);
+  return (
+    <nav className="pager" aria-label={t('pager.label')}>
+      <Button variant="light" small disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ {t('pager.prev')}</Button>
+      <span className="pager-info" aria-live="polite">
+        {t('pager.range', { from, to, n: total })}
+        <span className="pager-page">{t('pager.page', { page, pages })}</span>
+      </span>
+      <Button variant="light" small disabled={page >= pages} onClick={() => setPage(page + 1)}>{t('pager.next')} ›</Button>
+    </nav>
+  );
+}
 
 export function pickFeatured(notices: Notice[]): { featured: Notice | null; rest: Notice[] } {
   const upcoming = notices
