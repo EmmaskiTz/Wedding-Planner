@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { budgetTotals, ExportButton, NoticeCard, NoticeSheet, pickFeatured, PoolPanel } from '../components/shared';
-import { Button, Card, Divider, Kicker, Stat } from '../components/ui';
+import { Button, Card, Divider, HeroFx, Kicker, Stat } from '../components/ui';
 import { daysUntil, longDate, pct } from '../lib/format';
 import { useStore } from '../lib/store';
 import type { Notice } from '../lib/types';
@@ -26,6 +26,7 @@ export function Home() {
         <div className="home-main">
           <header className="hero">
             <div className="hero-frame" aria-hidden="true" />
+            <HeroFx />
             <Divider />
             <h1 className="hero-names">{s.couple_names}</h1>
             {toDeadline ? (

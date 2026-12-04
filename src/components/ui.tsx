@@ -53,6 +53,39 @@ const sparkles: [number, number, number, number][] = [
   [87, 4, 6, 21], [94, 2, 10, 23], [18, 3, 17, 28], [68, 3, 18, 24],
 ];
 
+// [top %, size px, delay s, duration s, colour]
+const petals: [number, number, number, number, 'blush' | 'ivory' | 'gold'][] = [
+  // Delays are spread across each petal's own cycle so they never bunch on one side.
+  [4, 12, 0, 11, 'blush'], [18, 10, 7, 13, 'ivory'], [32, 13, 2.6, 12, 'blush'], [10, 9, 10.8, 14, 'gold'],
+  [46, 11, 1.1, 10, 'blush'], [24, 10, 5.7, 13, 'ivory'], [56, 12, 10.6, 12, 'gold'], [38, 9, 5, 15, 'blush'],
+  [14, 11, 7.3, 11, 'blush'],
+];
+// [left %, top %, delay s, wander s, blink s]
+const fireflies: [number, number, number, number, number][] = [
+  [8, 62, 0, 7, 3.1], [17, 34, 2, 9, 2.6], [27, 80, 1, 8, 3.8], [40, 70, 3, 10, 2.9], [63, 76, 0.5, 9, 3.4],
+  [74, 40, 2.5, 7.5, 2.7], [84, 66, 1.5, 8.5, 4.2], [92, 28, 3.5, 9.5, 3.0], [52, 88, 1, 7, 3.6], [33, 18, 4, 10.5, 2.8],
+];
+
+/** Petals blowing across the home hero card, with fireflies blinking among them. Sits behind the text. */
+export function HeroFx() {
+  return (
+    <div className="hero-fx" aria-hidden="true">
+      {petals.map(([top, size, delay, dur, tone], i) => (
+        <span key={`p${i}`} className="petal-path" style={{ top: `${top}%`, animationDelay: `-${delay}s`, animationDuration: `${dur}s` }}>
+          <span className={`petal petal-${tone}`} style={{ width: size, height: size * 1.35, animationDuration: `${dur / 3.5}s` }} />
+        </span>
+      ))}
+      {fireflies.map(([left, top, delay, wander, blink], i) => (
+        <span
+          key={`f${i}`}
+          className={`firefly ${i % 2 ? 'firefly-b' : ''}`}
+          style={{ left: `${left}%`, top: `${top}%`, animationDuration: `${wander}s, ${blink}s`, animationDelay: `-${delay}s, -${delay * 0.7}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /** Slow-moving glows and rising gold sparkles behind the app. Still when reduced motion is asked for. */
 export function Backdrop() {
   return (
