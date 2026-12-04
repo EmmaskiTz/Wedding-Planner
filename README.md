@@ -27,6 +27,10 @@ Security model, in short:
 
 Money is in TZS. Pledges and payments form one shared pool compared with the total budget: budget vs pledged vs received vs spent, the shortfall, what is still to collect and cash on hand.
 
+Contributors are on the groom's side or both sides. An admin can allow the bride's side too, in Settings.
+
+**Excel exports (operators only).** The Pledges page exports pledges and payments. Settings and Home download a full report with a Dashboard sheet, then Budget (with a breakdown per category), Pledges, Collections, Expenses, Checklist and Guests. The files use the app's colours and the current language. They are built in the browser by `src/lib/excel.ts`. The spreadsheet library (exceljs) loads only when someone exports.
+
 ## Set up (once)
 
 1. **Supabase project.** Create a project at supabase.com, then from this folder:

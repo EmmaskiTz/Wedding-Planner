@@ -489,7 +489,7 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--ink); }
 .notice.card .notice-meta .icon { color: var(--gold-deep); }
 .notice-body { margin: 0; white-space: pre-line; font-size: 14.5px; opacity: 0.92; }
 .pinned { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--gold-text); }
-.share-card { padding: 14px; }
+.share-card { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .share-card .btn { width: 100%; }
 
 /* ---------------------------------------------------------------- money */

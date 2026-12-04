@@ -43,6 +43,12 @@ do $$ begin perform public.op_save_settings((select tok from t), '{"deadline_dat
 do $$ begin perform public.op_save_settings((select tok from t), '{"deadline_date":"soon"}'); raise exception 'bad deadline accepted'; exception when raise_exception then if sqlerrm <> 'invalid_date:deadline_date' then raise; end if; end $$;
 select public.op_save_settings((select tok from t), '{"deadline_date":""}');
 select public.get_public_state()->'settings'->'deadline_date' = 'null'::jsonb as deadline_cleared;
+-- bride's side on contributors: off by default, an admin can turn it on and keeps other settings
+select public.get_public_state()->'settings'->'bride_side' = 'false'::jsonb as bride_off_by_default;
+select public.op_save_settings((select tok from t), '{"bride_side":true}');
+select public.get_public_state()->'settings'->'bride_side' = 'true'::jsonb as bride_on;
+select public.get_public_state()->'settings'->>'wedding_date' = '2027-02-06' as bride_kept_date;
+select public.op_save_settings((select tok from t), '{"bride_side":false}');
 -- rename a phase: every task in it moves, the old name is gone, a blank name is refused
 create temp table ph as select count(*) as n from jsonb_array_elements(public.get_public_state()->'tasks') x where x->>'phase' = 'Bookings';
 do $$ begin if (select n from ph) = 0 then raise exception 'no Bookings tasks to rename'; end if; end $$;
