@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { ExportButton, PoolPanel } from '../components/shared';
+import { useMemo, useRef, useState } from 'react';
+import { ExportButton, Pager, PoolPanel, usePaged } from '../components/shared';
 import {
   AmountInput, Bar, Button, Card, Chips, Empty, Field, FormSheet, Icon, IconButton, Kicker, Pill, Segmented, Sheet, useConfirm,
 } from '../components/ui';
@@ -52,7 +52,7 @@ function Count({ label, n }: { label: string; n: number }) {
 // ---------------------------------------------------------------- operators
 
 type StatusFilter = 'all' | 'not_paid' | 'partly' | 'paid' | 'overpaid' | 'no_pledge';
-type SortKey = 'balance' | 'pledged' | 'name' | 'recent';
+type SortKey = 'balance' | 'pledged' | 'received' | 'name' | 'recent';
 
 function OperatorPledges({ op }: { op: OperatorState }) {
   const { t } = useStore();
@@ -132,9 +132,12 @@ function ContributorList({ rows, onOpen }: { rows: PledgeRow[]; onOpen: (id: str
     .sort((a, b) => {
       if (sort === 'balance') return b.balance - a.balance || a.name.localeCompare(b.name);
       if (sort === 'pledged') return b.pledged - a.pledged || a.name.localeCompare(b.name);
+      if (sort === 'received') return b.received - a.received || a.name.localeCompare(b.name);
       if (sort === 'recent') return b.created_at.localeCompare(a.created_at);
       return a.name.localeCompare(b.name);
     });
+  const top = useRef<HTMLUListElement>(null);
+  const paged = usePaged(list, `${q}|${status}|${sort}`, top);
 
   return (
     <section className="stack">
@@ -149,6 +152,7 @@ function ContributorList({ rows, onOpen }: { rows: PledgeRow[]; onOpen: (id: str
           <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
             <option value="balance">{t('pledges.sort_balance')}</option>
             <option value="pledged">{t('pledges.sort_pledged')}</option>
+            <option value="received">{t('pledges.sort_received')}</option>
             <option value="name">{t('pledges.sort_name')}</option>
             <option value="recent">{t('pledges.sort_recent')}</option>
           </select>
@@ -166,32 +170,33 @@ function ContributorList({ rows, onOpen }: { rows: PledgeRow[]; onOpen: (id: str
 
       {rows.length === 0 && <Empty>{t('pledges.empty')}</Empty>}
       {rows.length > 0 && list.length === 0 && <Empty>{t('pledges.no_match')}</Empty>}
-      <ul className="row-list">
-        {list.map((r) => (
-          <li key={r.id}>
-            <button type="button" className="row-card card" onClick={() => onOpen(r.id)}>
-              <div className="row-between">
-                <span className="row-title">{r.name}</span>
-                <Pill tone={STATUS_PILL[r.status]}>{t(`pstatus.${r.status}`)}</Pill>
-              </div>
-              {(r.group_name || r.side !== 'both') && (
-                <span className="row-sub">{[r.group_name, t(`side.${r.side}`)].filter(Boolean).join(' · ')}</span>
-              )}
-              <div className="amounts">
-                <div><span className="lbl">{t('pledges.pledged')}</span><span>{money(r.pledged)}</span></div>
-                <div><span className="lbl">{t('pledges.received')}</span><span>{money(r.received)}</span></div>
-                <div>
-                  <span className="lbl">{r.status === 'overpaid' ? t('pledges.extra') : t('pledges.balance')}</span>
-                  <span className={r.balance > 0 ? 'strong' : 'muted'}>
-                    {money(r.status === 'overpaid' ? r.received - r.pledged : r.balance)}
-                  </span>
+      <ul className="row-list tight" ref={top}>
+        {paged.items.map((r) => {
+          const sub = [r.group_name, r.side === 'bride' && t('side.bride')].filter(Boolean).join(' · ');
+          return (
+            <li key={r.id}>
+              <button type="button" className="row-card card tight" onClick={() => onOpen(r.id)}>
+                <div className="row-between">
+                  <span className="row-title">{r.name}{sub && <span className="row-sub"> · {sub}</span>}</span>
+                  <Pill tone={STATUS_PILL[r.status]}>{t(`pstatus.${r.status}`)}</Pill>
                 </div>
-              </div>
-              {r.pledged > 0 && <Bar value={pct(r.received, r.pledged)} color="var(--bar-received)" />}
-            </button>
-          </li>
-        ))}
+                <div className="amounts">
+                  <div><span className="lbl">{t('pledges.pledged')}</span><span>{money(r.pledged)}</span></div>
+                  <div><span className="lbl">{t('pledges.received')}</span><span>{money(r.received)}</span></div>
+                  <div>
+                    <span className="lbl">{r.status === 'overpaid' ? t('pledges.extra') : t('pledges.balance')}</span>
+                    <span className={r.balance > 0 ? 'strong' : 'muted'}>
+                      {money(r.status === 'overpaid' ? r.received - r.pledged : r.balance)}
+                    </span>
+                  </div>
+                </div>
+                {r.pledged > 0 && <Bar value={pct(r.received, r.pledged)} color="var(--bar-received)" />}
+              </button>
+            </li>
+          );
+        })}
       </ul>
+      <Pager {...paged} />
     </section>
   );
 }
@@ -221,6 +226,8 @@ function PaymentList({ op, rows, onOpen }: { op: OperatorState; rows: PledgeRow[
     (!q.trim() || (names.get(p.contributor_id) ?? '').toLowerCase().includes(q.trim().toLowerCase())));
   const total = list.reduce((a, p) => a + p.amount, 0);
   const filtered = Boolean(from || to || method || by || q);
+  const top = useRef<HTMLUListElement>(null);
+  const paged = usePaged(list, `${from}|${to}|${method}|${by}|${q}`, top);
 
   return (
     <section className="stack">
@@ -251,10 +258,10 @@ function PaymentList({ op, rows, onOpen }: { op: OperatorState; rows: PledgeRow[
       </div>
       {op.payments.length === 0 && <Empty>{t('pledges.no_payments')}</Empty>}
       {op.payments.length > 0 && list.length === 0 && <Empty>{t('pledges.no_match')}</Empty>}
-      <ul className="row-list">
-        {list.map((p) => (
+      <ul className="row-list tight" ref={top}>
+        {paged.items.map((p) => (
           <li key={p.id}>
-            <button type="button" className="row-card card" onClick={() => onOpen(p)}>
+            <button type="button" className="row-card card tight" onClick={() => onOpen(p)}>
               <div className="row-between">
                 <span className="row-title">{names.get(p.contributor_id) ?? '?'}</span>
                 <strong>{money(p.amount)}</strong>
@@ -267,6 +274,7 @@ function PaymentList({ op, rows, onOpen }: { op: OperatorState; rows: PledgeRow[
           </li>
         ))}
       </ul>
+      <Pager {...paged} />
     </section>
   );
 }
