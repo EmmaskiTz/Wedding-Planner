@@ -1,0 +1,6 @@
+# Never upload credentials or local env files
+*.txt
+.env*
+!.env.example
+supabase/.temp
+supabase/.branches
