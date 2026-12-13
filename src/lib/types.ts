@@ -41,6 +41,10 @@ export interface Task {
   phase: string;
   done: boolean;
   sort: number;
+  /** Optional due date (YYYY-MM-DD). Missing in data cached before it existed. */
+  due_date?: string | null;
+  /** When it was ticked, for the completed list. */
+  done_at?: string | null;
 }
 
 export interface Notice {
@@ -51,6 +55,9 @@ export interface Notice {
   place: string;
   pinned: boolean;
   created_at: string;
+  /** Marked done: it leaves Up Next for the folded Done list. Missing in old cached data. */
+  done?: boolean;
+  done_at?: string | null;
 }
 
 export interface GuestCounts {

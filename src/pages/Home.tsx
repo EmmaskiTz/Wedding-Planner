@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { budgetTotals, ExportButton, NoticeCard, NoticeSheet, pickFeatured, PoolPanel } from '../components/shared';
-import { Button, Card, Divider, HeroFx, Kicker, Stat } from '../components/ui';
+import { budgetTotals, DoneNotices, ExportButton, NoticeCard, NoticeSheet, pickFeatured, PoolPanel } from '../components/shared';
+import { byDoneAt, byDue, TaskRow, useTaskToggle } from '../components/tasks';
+import { Bar, Button, Card, Divider, Empty, HeroFx, Kicker, Stat } from '../components/ui';
 import { daysUntil, longDate, pct } from '../lib/format';
 import { useStore } from '../lib/store';
 import type { Notice } from '../lib/types';
@@ -9,6 +10,7 @@ import { openWhatsApp, summaryMessage } from '../lib/whatsapp';
 export function Home() {
   const { data, op, t, lang } = useStore();
   const [editing, setEditing] = useState<Notice | 'new' | null>(null);
+  const { tasks, toggle } = useTaskToggle(data?.tasks ?? []);
   if (!data) return null;
   const s = data.settings;
   const days = daysUntil(s.wedding_date);
@@ -16,8 +18,10 @@ export function Home() {
   const dlDays = daysUntil(s.deadline_date);
   const toDeadline = dlDays !== null && dlDays >= 0 && (days === null || days >= 0);
   const { planned, spent } = budgetTotals(data);
-  const tasksDone = data.tasks.filter((x) => x.done).length;
-  const { featured, rest } = pickFeatured(data.notices);
+  const tasksDone = tasks.filter((x) => x.done).length;
+  const nextTasks = tasks.filter((x) => !x.done).sort(byDue).slice(0, HOME_TASKS);
+  const doneTasks = tasks.filter((x) => x.done).sort(byDoneAt);
+  const { featured, rest, done: doneNotices } = pickFeatured(data.notices);
   const canEdit = Boolean(op);
 
   return (
@@ -63,6 +67,43 @@ export function Home() {
             <Stat label={t('home.guests_confirmed')} value={data.guest_counts.confirmed} sub={`/ ${data.guest_counts.total}`} />
             <Stat label={t('home.cash_funded')} value={planned ? `${pct(data.totals.received, planned)}%` : '--'} />
           </div>
+
+          {tasks.length > 0 && (
+            <div className="home-tasks">
+              <Card className="home-task-card">
+                <div className="row-between">
+                  <Kicker>{t('home.checklist_next')}</Kicker>
+                  <span className="muted small">{tasksDone} / {tasks.length}</span>
+                </div>
+                <Bar value={pct(tasksDone, tasks.length)} color="var(--gold)" />
+                {nextTasks.length === 0
+                  ? <Empty>{t('home.all_tasks_done')}</Empty>
+                  : (
+                    <ul className="task-list">
+                      {nextTasks.map((x) => <TaskRow key={x.id} task={x} onToggle={op ? toggle : undefined} />)}
+                    </ul>
+                  )}
+                <SeeAll />
+              </Card>
+
+              <Card className="home-task-card">
+                <div className="row-between">
+                  <Kicker>{t('home.checklist_done')}</Kicker>
+                  <span className="muted small">{doneTasks.length}</span>
+                </div>
+                {doneTasks.length === 0
+                  ? <Empty>{t('home.none_done')}</Empty>
+                  : (
+                    <ul className="task-list">
+                      {doneTasks.slice(0, HOME_TASKS).map((x) => (
+                        <TaskRow key={x.id} task={x} onToggle={op ? toggle : undefined} showDoneDate />
+                      ))}
+                    </ul>
+                  )}
+                {doneTasks.length > HOME_TASKS && <SeeAll />}
+              </Card>
+            </div>
+          )}
         </div>
 
         <div className="home-side">
@@ -77,6 +118,7 @@ export function Home() {
               )}
             {rest.map((n) => <NoticeCard key={n.id} n={n} onEdit={canEdit ? () => setEditing(n) : undefined} />)}
             {canEdit && <Button variant="gold" icon="plus" onClick={() => setEditing('new')}>{t('home.add_notice')}</Button>}
+            <DoneNotices list={doneNotices} onEdit={canEdit ? setEditing : undefined} />
           </section>
 
           <PoolPanel s={data} />
@@ -91,5 +133,17 @@ export function Home() {
       </div>
       {editing && <NoticeSheet notice={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
     </div>
+  );
+}
+
+/** How many tasks each home checklist card lists before "See all". */
+const HOME_TASKS = 5;
+
+function SeeAll() {
+  const { t } = useStore();
+  return (
+    <a className="see-all" href="#/checklist">
+      {t('home.see_all')} <span aria-hidden="true">›</span>
+    </a>
   );
 }

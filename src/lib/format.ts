@@ -44,6 +44,11 @@ export function daysUntil(dateISO: string | null): number | null {
   return Math.round((b - a) / 86400000);
 }
 
+/** The Tanzanian calendar day (YYYY-MM-DD) of an ISO instant. */
+export function eatDay(iso: string): string {
+  return isoToEatLocal(iso).slice(0, 10);
+}
+
 export function longDate(dateISO: string, lang: Lang): string {
   const d = new Date(dateISO + 'T12:00:00Z');
   return d.toLocaleDateString(locale(lang), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
