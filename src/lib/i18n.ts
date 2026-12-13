@@ -179,6 +179,10 @@ const dict = {
   'pool.cash_on_hand': { sw: 'Fedha mkononi (zilizopokelewa toa matumizi)', en: 'Cash on hand (received minus spent)' },
   'pool.of_budget': { sw: 'ya bajeti', en: 'of budget' },
 
+  // quick actions (floating button)
+  'quick.open': { sw: 'Ingiza haraka', en: 'Quick add' },
+  'quick.new_pledge': { sw: 'Ahadi mpya', en: 'New pledge' },
+
   // pledges
   'pledges.contributors': { sw: 'Wachangiaji', en: 'Contributors' },
   'pledges.payments': { sw: 'Malipo', en: 'Payments' },

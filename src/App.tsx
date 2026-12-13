@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { QuickActions } from './components/QuickActions';
 import { InstallBanner, UnlockSheet } from './components/shared';
 import { Backdrop, Button, Floral, Icon, Toasts, type IconName } from './components/ui';
 import { configured } from './lib/api';
@@ -59,7 +60,7 @@ export function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app ${op ? 'has-fab' : ''}`}>
       <Backdrop />
       <Floral className="bg-floral bg-floral-top" />
       <Floral className="bg-floral bg-floral-bottom" />
@@ -143,6 +144,7 @@ export function App() {
         ))}
       </nav>
 
+      {op && <QuickActions op={op} />}
       <InstallBanner />
       <Toasts />
       {unlocking && <UnlockSheet onClose={() => setUnlocking(false)} />}

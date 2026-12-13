@@ -113,7 +113,7 @@ function OperatorPledges({ op }: { op: OperatorState }) {
 
 const DEFAULT_GROUPS = ['Familia', 'Marafiki', 'Kanisa', 'Msikiti', 'Kazini', 'Majirani'];
 
-function groupsOf(contributors: Contributor[]): string[] {
+export function groupsOf(contributors: Contributor[]): string[] {
   const set = new Set(DEFAULT_GROUPS);
   contributors.forEach((c) => c.group_name && set.add(c.group_name));
   return [...set].sort((a, b) => a.localeCompare(b));
@@ -345,7 +345,7 @@ function ContributorDetail({ row, op, onClose, onEdit, onPay, onEditPayment }: {
   );
 }
 
-function ContributorForm({ contributor, groups, onClose, onCreated }: {
+export function ContributorForm({ contributor, groups, onClose, onCreated }: {
   contributor: Contributor | null; groups: string[]; onClose: () => void; onCreated: (id: string) => void;
 }) {
   const { t, run, data } = useStore();
@@ -400,7 +400,7 @@ function ContributorForm({ contributor, groups, onClose, onCreated }: {
 
 const NEW = '__new__';
 
-function PaymentForm({ op, payment, contributorId, onClose }: {
+export function PaymentForm({ op, payment, contributorId, onClose }: {
   op: OperatorState; payment: Payment | null; contributorId?: string; onClose: () => void;
 }) {
   const { t, run } = useStore();
