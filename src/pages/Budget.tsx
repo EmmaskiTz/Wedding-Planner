@@ -145,7 +145,7 @@ function CategoryForm({ category, onClose }: { category: Category | null; onClos
   );
 }
 
-function ExpenseForm({ categories, expense, categoryId, onClose }: {
+export function ExpenseForm({ categories, expense, categoryId, onClose }: {
   categories: Category[]; expense: Expense | null; categoryId?: string; onClose: () => void;
 }) {
   const { t, run } = useStore();
