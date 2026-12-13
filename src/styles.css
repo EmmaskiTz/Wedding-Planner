@@ -619,6 +619,49 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--ink); }
 .notice-featured .notice-meta .icon { color: var(--gold-light); }
 .notice.card .notice-meta .icon { color: var(--gold-deep); }
 .notice-body { margin: 0; white-space: pre-line; font-size: 14.5px; opacity: 0.92; }
+.notice-done-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin: 2px 0 -4px -8px;
+  padding: 4px 12px 4px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.notice-done-btn:hover { background: rgba(21, 38, 74, 0.06); }
+.notice-done-btn:disabled { opacity: 0.6; cursor: default; }
+.notice-featured .notice-done-btn { color: var(--gold-light); }
+.notice-featured .notice-done-btn:hover { background: rgba(247, 241, 232, 0.08); }
+.notice-featured .notice-done-btn .tick { border-color: var(--gold-light); }
+.notice-done-btn.is-done .tick { background: var(--ink); border-color: var(--ink); color: var(--gold-light); }
+.notice-done h3 { text-decoration: line-through; text-decoration-color: rgba(21, 38, 74, 0.4); }
+.notice-done .notice-meta, .notice-done .notice-body, .notice-done h3 { opacity: 0.7; }
+
+.done-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  list-style: none;
+  cursor: pointer;
+  font-family: var(--serif);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--gold-light);
+}
+.done-fold > summary::-webkit-details-marker { display: none; }
+.done-fold > summary .icon { transition: transform 0.15s ease; }
+.done-fold[open] > summary .icon { transform: rotate(90deg); }
+
 .pinned { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--gold-text); }
 .share-card { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .share-card .btn { width: 100%; }
@@ -724,6 +767,46 @@ button.task-toggle:hover { background: rgba(21, 38, 74, 0.05); }
 .task-label { font-size: 15px; }
 .task.done .task-label { text-decoration: line-through; color: var(--muted); }
 .task .icon-btn { opacity: 0.6; }
+.task-text { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.task-sub { font-size: 12px; color: var(--muted); }
+
+/* Days left on a pending task or notice. */
+.days-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.days-later { background: #e9e3d8; color: #4f5566; }
+.days-soon { background: #f1e4cc; color: #6e5118; }
+.days-late { background: #f3e0dc; color: var(--danger-text); }
+.days-badge.on-dark.days-later { background: rgba(247, 241, 232, 0.14); color: var(--cream); }
+.days-badge.on-dark.days-soon { background: var(--gold-light); color: var(--ink); }
+.days-badge.on-dark.days-late { background: #e9b4aa; color: #5a1f17; }
+
+/* Home: next pending tasks and the completed ones. */
+.home-tasks { display: grid; gap: 16px; }
+.home-task-card { display: flex; flex-direction: column; gap: 8px; }
+.home-task-card .empty { margin: 4px 0; padding: 12px; }
+.see-all {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 4px;
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--gold-text);
+  text-decoration: none;
+}
+.see-all:hover { color: var(--ink); }
 
 /* ---------------------------------------------------------------- guests */
 

@@ -1,19 +1,19 @@
 import { useState } from 'react';
-import { Bar, Button, Card, Empty, Field, FormSheet, Icon, IconButton, useConfirm } from '../components/ui';
+import { TaskRow, useTaskToggle } from '../components/tasks';
+import { Bar, Button, Card, Empty, Field, FormSheet, IconButton, useConfirm } from '../components/ui';
 import { api } from '../lib/api';
 import { pct } from '../lib/format';
 import { useStore } from '../lib/store';
 import type { Task } from '../lib/types';
 
 export function Checklist() {
-  const { data, op, t, run } = useStore();
+  const { data, op, t } = useStore();
   const [editing, setEditing] = useState<Task | 'new' | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   // Show a tick at once; the server copy replaces it on the next refresh.
-  const [pending, setPending] = useState<Record<string, boolean>>({});
+  const { tasks, toggle } = useTaskToggle(data?.tasks ?? []);
   if (!data) return null;
 
-  const tasks = data.tasks.map((x) => (x.id in pending ? { ...x, done: pending[x.id] } : x));
   const done = tasks.filter((x) => x.done).length;
   // Phases come from the tasks, in checklist order. `key` is the stored name ('' for none).
   const phases: { key: string; name: string; items: Task[] }[] = [];
@@ -23,16 +23,6 @@ export function Checklist() {
     if (!ph) phases.push((ph = { key, name: key || t('tasks.other'), items: [] }));
     ph.items.push(task);
   }
-
-  const toggle = async (task: Task) => {
-    setPending((p) => ({ ...p, [task.id]: !task.done }));
-    await run((tok) => api.save(tok, 'task', { id: task.id, done: !task.done }));
-    setPending((p) => {
-      const next = { ...p };
-      delete next[task.id];
-      return next;
-    });
-  };
 
   return (
     <div className="page">
@@ -51,20 +41,7 @@ export function Checklist() {
             </div>
             <ul className="task-list">
               {ph.items.map((task) => (
-                <li key={task.id} className={task.done ? 'task done' : 'task'}>
-                  {op ? (
-                    <button type="button" className="task-toggle" aria-pressed={task.done} onClick={() => toggle(task)}>
-                      <span className="tick">{task.done && <Icon name="check" size={13} />}</span>
-                      <span className="task-label">{task.label}</span>
-                    </button>
-                  ) : (
-                    <div className="task-toggle">
-                      <span className="tick" role="img" aria-label={task.done ? 'done' : 'open'}>{task.done && <Icon name="check" size={13} />}</span>
-                      <span className="task-label">{task.label}</span>
-                    </div>
-                  )}
-                  {op && <IconButton icon="edit" label={t('tasks.edit')} onClick={() => setEditing(task)} />}
-                </li>
+                <TaskRow key={task.id} task={task} onToggle={op ? toggle : undefined} onEdit={op ? setEditing : undefined} />
               ))}
             </ul>
           </Card>
@@ -87,6 +64,7 @@ function TaskForm({ task, phases, onClose }: { task: Task | null; phases: string
   // A new task starts in the last phase; with no phases yet, it starts with a new one.
   const [phase, setPhase] = useState(task ? task.phase : phases[phases.length - 1] ?? NEW_PHASE);
   const [newPhase, setNewPhase] = useState('');
+  const [due, setDue] = useState(task?.due_date ?? '');
   const options = task && !phases.includes(task.phase) ? [...phases, task.phase] : phases;
   const adding = phase === NEW_PHASE;
   const [confirmNode, ask] = useConfirm();
@@ -100,7 +78,7 @@ function TaskForm({ task, phases, onClose }: { task: Task | null; phases: string
         }}>{t('common.delete')}</Button>
       )}
       onSubmit={async () => (await run((tok) => api.save(tok, 'task',
-        { id: task?.id, label, phase: adding ? newPhase.trim() : phase }), 'common.saved')).ok}>
+        { id: task?.id, label, phase: adding ? newPhase.trim() : phase, due_date: due }), 'common.saved')).ok}>
       <Field label={t('tasks.label')}>{(id) =>
         <input id={id} value={label} required maxLength={160} autoFocus onChange={(e) => setLabel(e.target.value)} />}
       </Field>
@@ -116,6 +94,9 @@ function TaskForm({ task, phases, onClose }: { task: Task | null; phases: string
             autoFocus={phases.length > 0} onChange={(e) => setNewPhase(e.target.value)} />}
         </Field>
       )}
+      <Field label={`${t('tasks.due')} (${t('common.optional')})`} hint={t('tasks.due_hint')}>{(id) =>
+        <input id={id} type="date" value={due} onChange={(e) => setDue(e.target.value)} />}
+      </Field>
       {confirmNode}
     </FormSheet>
   );

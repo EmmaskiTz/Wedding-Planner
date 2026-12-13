@@ -45,7 +45,7 @@ export function summaryMessage(s: PublicState, lang: Lang): string {
     `${t('home.tasks_done')}: ${tasksDone} / ${s.tasks.length}`,
     `${t('home.guests_confirmed')}: ${s.guest_counts.confirmed} / ${s.guest_counts.total}`,
   );
-  const next = s.notices.find((n) => n.starts_at && Date.parse(n.starts_at) >= Date.now());
+  const next = s.notices.find((n) => !n.done && n.starts_at && Date.parse(n.starts_at) >= Date.now());
   if (next) {
     lines.push('', `${t('home.next_up')}: *${next.title}*`, `🗓 ${eventDateTime(next.starts_at!, lang)}`);
     if (next.place) lines.push(`📍 ${next.place}`);

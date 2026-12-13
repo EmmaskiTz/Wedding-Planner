@@ -160,9 +160,21 @@ const dict = {
   'notice.edit': { sw: 'Hariri tangazo', en: 'Edit notice' },
   'notice.new': { sw: 'Tangazo jipya', en: 'New notice' },
   'notice.expiry_hint': {
-    sw: 'Tangazo lenye tarehe litaondoka siku inayofuata baada ya tarehe hiyo.',
-    en: 'A dated notice disappears the day after its date.',
+    sw: 'Tangazo linabaki hadi liwekwe limekamilika. Tarehe ikipita litaonyesha limechelewa.',
+    en: 'A notice stays until it is marked done. Once its date passes it shows as overdue.',
   },
+  'notice.mark_done': { sw: 'Weka limekamilika', en: 'Mark done' },
+  'notice.mark_open': { sw: 'Rudisha kwenye yanayosubiri', en: 'Mark not done' },
+  'notice.marked_done': { sw: 'Tangazo limewekwa limekamilika', en: 'Notice marked done' },
+  'notice.marked_open': { sw: 'Tangazo limerudishwa', en: 'Notice moved back' },
+  'notice.done_list': { sw: 'Yaliyokamilika ({n})', en: 'Done ({n})' },
+
+  // days counters on pending notices and tasks
+  'due.today': { sw: 'Leo', en: 'Today' },
+  'due.tomorrow': { sw: 'Kesho', en: 'Tomorrow' },
+  'due.left': { sw: 'Siku {n} zimebaki', en: '{n} days left' },
+  'due.overdue_one': { sw: 'Imechelewa siku 1', en: '1 day overdue' },
+  'due.overdue': { sw: 'Imechelewa siku {n}', en: '{n} days overdue' },
   'notice.delete_confirm': { sw: 'Futa tangazo hili?', en: 'Delete this notice?' },
 
   // against the budget
@@ -283,6 +295,14 @@ const dict = {
   'tasks.other': { sw: 'Nyingine', en: 'Other' },
   'tasks.delete_confirm': { sw: 'Futa kazi hii?', en: 'Delete this task?' },
   'tasks.empty': { sw: 'Hakuna kazi bado.', en: 'No tasks yet.' },
+  'tasks.due': { sw: 'Tarehe ya mwisho', en: 'Due date' },
+  'tasks.due_hint': { sw: 'Kazi ambayo haijakamilika itaonyesha siku zilizobaki.', en: 'While it is open, the task shows the days left.' },
+  'tasks.done_on': { sw: 'Imekamilika {date}', en: 'Done {date}' },
+  'home.checklist_next': { sw: 'Kazi zinazofuata', en: 'Next on the checklist' },
+  'home.checklist_done': { sw: 'Kazi zilizokamilika', en: 'Completed tasks' },
+  'home.see_all': { sw: 'Ona zote', en: 'See all' },
+  'home.all_tasks_done': { sw: 'Kazi zote zimekamilika.', en: 'Every task is done.' },
+  'home.none_done': { sw: 'Bado hakuna kazi iliyokamilika.', en: 'No task is done yet.' },
 
   // guests
   'guests.summary': {

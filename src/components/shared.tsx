@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { api } from '../lib/api';
 import { promptInstall, snoozeInstall, useInstall, type InstallMode } from '../lib/install';
-import { eatLocalToISO, eventDateTime, isoToEatLocal, money, pct, signedMoney } from '../lib/format';
+import { daysUntil, eatDay, eatLocalToISO, eventDateTime, isoToEatLocal, money, pct, signedMoney } from '../lib/format';
 import { useStore } from '../lib/store';
 import type { Notice, PublicState } from '../lib/types';
 import { noticeMessage, openWhatsApp } from '../lib/whatsapp';
@@ -183,22 +183,53 @@ export function Pager<T>({ page, pages, total, setPage }: Paged<T>) {
   );
 }
 
-export function pickFeatured(notices: Notice[]): { featured: Notice | null; rest: Notice[] } {
-  const upcoming = notices
-    .filter((n) => n.starts_at)
+// ---------------------------------------------------------------- days counter
+
+/**
+ * "5 days left", "Tomorrow", "Today" or "2 days overdue" for a pending item's
+ * date (YYYY-MM-DD, Tanzanian calendar). Nothing when there is no date.
+ */
+export function DaysBadge({ date, onDark }: { date: string | null | undefined; onDark?: boolean }) {
+  const { t } = useStore();
+  const d = daysUntil(date ?? null);
+  if (d === null) return null;
+  const text = d > 1 ? t('due.left', { n: d }) : d === 1 ? t('due.tomorrow') : d === 0 ? t('due.today')
+    : d === -1 ? t('due.overdue_one') : t('due.overdue', { n: -d });
+  const tone = d < 0 ? 'late' : d <= 3 ? 'soon' : 'later';
+  return <span className={`days-badge days-${tone} ${onDark ? 'on-dark' : ''}`}>{text}</span>;
+}
+
+// ---------------------------------------------------------------- notices
+
+/**
+ * Up Next is the soonest pending notice that is today or later; failing that,
+ * the first pending one (overdue or undated). Done notices go to their own list.
+ */
+export function pickFeatured(notices: Notice[]): { featured: Notice | null; rest: Notice[]; done: Notice[] } {
+  const open = notices.filter((n) => !n.done);
+  const upcoming = open
+    .filter((n) => n.starts_at && (daysUntil(eatDay(n.starts_at)) ?? -1) >= 0)
     .sort((a, b) => Date.parse(a.starts_at!) - Date.parse(b.starts_at!));
-  const featured = upcoming[0] ?? notices[0] ?? null;
-  return { featured, rest: notices.filter((n) => n !== featured) };
+  const featured = upcoming[0] ?? open[0] ?? null;
+  const done = notices.filter((n) => n.done)
+    .sort((a, b) => (b.done_at ?? '').localeCompare(a.done_at ?? ''));
+  return { featured, rest: open.filter((n) => n !== featured), done };
 }
 
 export function NoticeCard({ n, featured, onEdit }: { n: Notice; featured?: boolean; onEdit?: () => void }) {
-  const { t, lang, data } = useStore();
+  const { t, lang, data, op, run } = useStore();
+  const [busy, setBusy] = useState(false);
+  const toggleDone = async () => {
+    setBusy(true);
+    await run((tok) => api.save(tok, 'notice', { id: n.id, done: !n.done }), n.done ? 'notice.marked_open' : 'notice.marked_done');
+    setBusy(false);
+  };
   return (
-    <article className={featured ? 'notice notice-featured' : 'notice card'}>
+    <article className={`${featured ? 'notice notice-featured' : 'notice card'} ${n.done ? 'notice-done' : ''}`}>
       <div className="notice-top">
-        {featured ? <Kicker>{t('home.next_up')}</Kicker> : n.pinned ? <span className="pinned"><Icon name="star" size={13} /> {t('home.pinned')}</span> : <span />}
+        {featured ? <Kicker>{t('home.next_up')}</Kicker> : n.pinned && !n.done ? <span className="pinned"><Icon name="star" size={13} /> {t('home.pinned')}</span> : <span />}
         <div className="notice-actions">
-          <IconButton icon="whatsapp" label={t('common.share')} onClick={() => data && openWhatsApp(noticeMessage(n, data, lang))} />
+          {!n.done && <IconButton icon="whatsapp" label={t('common.share')} onClick={() => data && openWhatsApp(noticeMessage(n, data, lang))} />}
           {onEdit && <IconButton icon="edit" label={t('notice.edit')} onClick={onEdit} />}
         </div>
       </div>
@@ -207,10 +238,32 @@ export function NoticeCard({ n, featured, onEdit }: { n: Notice; featured?: bool
         <div className="notice-meta">
           {n.starts_at && <span><Icon name="calendar" size={16} />{eventDateTime(n.starts_at, lang)}</span>}
           {n.place && <span><Icon name="pin" size={16} />{n.place}</span>}
+          {n.starts_at && !n.done && <DaysBadge date={eatDay(n.starts_at)} onDark={featured} />}
         </div>
       )}
       {n.body && <p className="notice-body">{n.body}</p>}
+      {op && (
+        <button type="button" className={`notice-done-btn ${n.done ? 'is-done' : ''}`} aria-pressed={Boolean(n.done)}
+          disabled={busy} onClick={toggleDone}>
+          <span className="tick">{n.done && <Icon name="check" size={13} />}</span>
+          {n.done ? t('notice.mark_open') : t('notice.mark_done')}
+        </button>
+      )}
     </article>
+  );
+}
+
+/** Notices marked done, folded away under the pending ones. */
+export function DoneNotices({ list, onEdit }: { list: Notice[]; onEdit?: (n: Notice) => void }) {
+  const { t } = useStore();
+  if (list.length === 0) return null;
+  return (
+    <details className="done-fold">
+      <summary><Icon name="chevron" size={16} />{t('notice.done_list', { n: list.length })}</summary>
+      <div className="stack">
+        {list.map((n) => <NoticeCard key={n.id} n={n} onEdit={onEdit ? () => onEdit(n) : undefined} />)}
+      </div>
+    </details>
   );
 }
 
