@@ -3,7 +3,7 @@
 // (see downloadWorkbook); the builder takes it as an argument.
 
 import type { Cell, CellValue, Fill, Workbook, Worksheet } from 'exceljs';
-import { buildPledgeRows, daysUntil, displayPhone, eventDateTime, longDate, todayISO, type PledgeRow, type PledgeStatus } from './format';
+import { buildPledgeRows, currency, daysUntil, displayPhone, eatDay, eventDateTime, longDate, todayISO, type PledgeRow, type PledgeStatus } from './format';
 import { translate, type Lang, type TKey } from './i18n';
 import type { OperatorState } from './types';
 
@@ -260,7 +260,7 @@ function sheetTitle(x: Ctx, key: TKey) {
 }
 
 function money(label: string) {
-  return `${label} (TZS)`;
+  return `${label} (${currency()})`;
 }
 
 function pledgesSheet(wb: Workbook, x: Ctx) {
@@ -279,6 +279,7 @@ function pledgesSheet(wb: Workbook, x: Ctx) {
     { header: t('xl.paid_pct'), width: 11, kind: 'pct', bar: C.barBlue },
     { header: t('xl.payments_n'), width: 11, kind: 'int', total: 'sum' },
     { header: t('xl.last_payment'), width: 14, kind: 'date' },
+    { header: t('pledges.last_reminder'), width: 14, kind: 'date' },
     { header: t('common.note'), width: 32, kind: 'wrap' },
   ];
   const rows = [...x.rows].sort((a, b) => a.name.localeCompare(b.name));
@@ -291,7 +292,7 @@ function pledgesSheet(wb: Workbook, x: Ctx) {
       r.pledged, r.received, r.balance, Math.max(0, r.received - r.pledged),
       { text: t(`pstatus.${r.status}`), tone: STATUS_TONE[r.status] },
       r.pledged > 0 ? r.received / r.pledged : null,
-      r.payments.length, excelDate(last), r.note,
+      r.payments.length, excelDate(last), excelDate(r.last_reminded_at ? eatDay(r.last_reminded_at) : null), r.note,
     ];
   });
   banner(ws, cols.length, sheetTitle(x, 'xl.sheet_pledges'), x.exported);
@@ -307,7 +308,7 @@ function collectionsSheet(wb: Workbook, x: Ctx) {
     { header: t('common.date'), width: 14, kind: 'date' },
     { header: t('pledges.contributor'), width: 28 },
     { header: t('pledges.group'), width: 15 },
-    { header: money(t('common.amount').replace(/\s*\(TZS\)/, '')), width: 15, kind: 'money', total: 'sum' },
+    { header: money(t('common.amount').replace(/\s*\([A-Z]{3}\)/, '')), width: 15, kind: 'money', total: 'sum' },
     { header: t('common.method'), width: 20 },
     { header: t('pledges.reference'), width: 20 },
     { header: t('common.recorded_by'), width: 18 },
@@ -330,7 +331,7 @@ function expensesSheet(wb: Workbook, x: Ctx) {
     { header: t('common.date'), width: 14, kind: 'date' },
     { header: t('budget.category'), width: 20 },
     { header: t('budget.vendor'), width: 26 },
-    { header: money(t('common.amount').replace(/\s*\(TZS\)/, '')), width: 15, kind: 'money', total: 'sum' },
+    { header: money(t('common.amount').replace(/\s*\([A-Z]{3}\)/, '')), width: 15, kind: 'money', total: 'sum' },
     { header: t('common.method'), width: 20 },
     { header: t('common.recorded_by'), width: 18 },
     { header: t('common.note'), width: 32, kind: 'wrap' },
@@ -398,7 +399,7 @@ function budgetSheet(wb: Workbook, x: Ctx) {
       { header: t('budget.vendor'), width: 0 },
       { header: t('common.date'), width: 0, kind: 'date' },
       { header: t('common.method'), width: 0 },
-      { header: money(t('common.amount').replace(/\s*\(TZS\)/, '')), width: 0, kind: 'money', total: 'sum' },
+      { header: money(t('common.amount').replace(/\s*\([A-Z]{3}\)/, '')), width: 0, kind: 'money', total: 'sum' },
       { header: t('common.recorded_by'), width: 0 },
       { header: t('common.note'), width: 0, kind: 'wrap' },
     ], items.map((e) => [e.vendor || c.name, excelDate(e.spent_on), t(`method.${e.method}`), e.amount, x.opName(e.recorded_by), e.note]),
@@ -416,6 +417,8 @@ function checklistSheet(wb: Workbook, x: Ctx) {
     { header: t('tasks.phase'), width: 24 },
     { header: t('tasks.label'), width: 54, kind: 'wrap', total: () => `${done} / ${tasks.length}` },
     { header: t('xl.status'), width: 16, kind: 'pill', total: () => (tasks.length ? done / tasks.length : '') },
+    { header: t('tasks.budget_line'), width: 22 },
+    { header: t('tasks.note'), width: 34, kind: 'wrap' },
   ];
   // Keep the app's order: phases as they first appear, tasks in checklist order.
   const order: string[] = [];
@@ -424,6 +427,7 @@ function checklistSheet(wb: Workbook, x: Ctx) {
   const data: Value[][] = sorted.map((k) => [
     k.phase || t('tasks.other'), k.label,
     k.done ? { text: t('xl.task_done'), tone: 'blue' } : { text: t('xl.task_open'), tone: 'grey' },
+    (k.category_id && x.op.categories.find((c) => c.id === k.category_id)?.name) || '', k.note ?? '',
   ]);
   banner(ws, cols.length, sheetTitle(x, 'xl.sheet_checklist'), x.exported);
   const next = table(ws, 4, 1, cols, data, {
@@ -438,12 +442,22 @@ function guestsSheet(wb: Workbook, x: Ctx) {
   const ws = newSheet(wb, t('xl.sheet_guests'), C.received, 4);
   const tone = { confirmed: 'blue', pending: 'gold', declined: 'red' } as const;
   const guests = [...x.op.guests].sort((a, b) => a.name.localeCompare(b.name));
+  const people = (list: typeof guests) => list.reduce((a, g) => a + (g.party_size ?? 1), 0);
   const cols: Col[] = [
     { header: t('common.name'), width: 32 },
+    { header: t('common.phone'), width: 18 },
     { header: t('common.side'), width: 18, total: () => `${guests.length} ${t('guests.invited')}` },
-    { header: t('xl.rsvp'), width: 18, kind: 'pill', total: () => `${guests.filter((g) => g.status === 'confirmed').length} ${t('rsvp.confirmed')}` },
+    { header: t('guests.group'), width: 16 },
+    { header: t('guests.people_col'), width: 10, kind: 'int', total: 'sum' },
+    { header: t('guests.card'), width: 14, kind: 'pill', total: () => t('guests.n_sent', { n: guests.filter((g) => g.card_sent).length }) },
+    { header: t('xl.rsvp'), width: 18, kind: 'pill',
+      total: () => `${people(guests.filter((g) => g.status === 'confirmed'))} ${t('rsvp.confirmed')}` },
   ];
-  const data: Value[][] = guests.map((g) => [g.name, t(`side.${g.side}`), { text: t(`rsvp.${g.status}`), tone: tone[g.status] }]);
+  const data: Value[][] = guests.map((g) => [
+    g.name, g.phone ? displayPhone(g.phone) : '', t(`side.${g.side}`), g.group_name ?? '', g.party_size ?? 1,
+    g.card_sent ? { text: t('guests.card_sent'), tone: 'blue' } : { text: t('guests.card_not_sent'), tone: 'grey' },
+    { text: t(`rsvp.${g.status}`), tone: tone[g.status] },
+  ]);
   banner(ws, cols.length, sheetTitle(x, 'xl.sheet_guests'), x.exported);
   table(ws, 4, 1, cols, data, { totalLabel: t('xl.total'), empty: t('guests.empty'), filter: true });
   ws.pageSetup.printTitlesRow = '4:4';
@@ -520,7 +534,7 @@ function dashboardSheet(wb: Workbook, x: Ctx) {
     { label: `${t('xl.wedding')} (${t('xl.days_unit')})`, value: days !== null && days >= 0 ? days : '--', sub: s.wedding_date ? longDate(s.wedding_date, lang) : '' },
     { label: `${t('settings.deadline_date')} (${t('xl.days_unit')})`, value: dl !== null && dl >= 0 ? dl : '--', sub: s.deadline_date ? longDate(s.deadline_date, lang) : '' },
     { label: t('home.tasks_done'), value: `${tasksDone} / ${op.tasks.length}`, sub: pctTxt(tasksDone, op.tasks.length) },
-    { label: t('home.guests_confirmed'), value: `${op.guest_counts.confirmed} / ${op.guest_counts.total}` },
+    { label: t('home.guests_confirmed'), value: `${op.guest_counts.people_confirmed ?? op.guest_counts.confirmed} / ${op.guest_counts.people ?? op.guest_counts.total}` },
     { label: t('xl.contributors_n'), value: op.totals.contributors },
     { label: (gap > 0 ? t('pool.shortfall') : t('pool.surplus')).replace(/\s*\(.*\)/, ''), value: Math.abs(gap), fmt: FMT.money, neg: gap > 0 },
   ]);
@@ -555,7 +569,7 @@ function dashboardSheet(wb: Workbook, x: Ctx) {
   r = table(ws, r + 1, 1, [
     { header: t('common.method'), width: 0 },
     { header: t('xl.payments_n'), width: 0, kind: 'int', total: 'sum' },
-    { header: money(t('common.amount').replace(/\s*\(TZS\)/, '')), width: 0, kind: 'money', total: 'sum' },
+    { header: money(t('common.amount').replace(/\s*\([A-Z]{3}\)/, '')), width: 0, kind: 'money', total: 'sum' },
     { header: t('xl.share_pct'), width: 0, kind: 'pct', bar: C.barGold, total: () => (received > 0 ? 1 : '') },
   ], methodRows.map(({ m, list }) => {
     const amt = sum(list.map((p) => p.amount));
@@ -602,7 +616,12 @@ function dashboardSheet(wb: Workbook, x: Ctx) {
   // Guests.
   r += 1;
   section(ws, r, 1, 6, t('heading.guests'));
-  const g = op.guest_counts;
+  // In people, with each invitation's party size added up.
+  const gc = op.guest_counts;
+  const g = {
+    total: gc.people ?? gc.total, confirmed: gc.people_confirmed ?? gc.confirmed,
+    pending: gc.people_pending ?? gc.pending, declined: gc.people_declined ?? gc.declined,
+  };
   table(ws, r + 1, 1, [
     { header: t('xl.rsvp'), width: 0, kind: 'pill' },
     { header: t('xl.count'), width: 0, kind: 'int', total: 'sum' },

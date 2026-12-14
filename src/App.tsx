@@ -6,6 +6,7 @@ import { Button, Icon, Toasts, type IconName } from './components/ui';
 import { configured } from './lib/api';
 import { clockTime, dayDate, daysUntil } from './lib/format';
 import type { TKey } from './lib/i18n';
+import { useMonogram } from './lib/monogram';
 import { usePrefs } from './lib/prefs';
 import { useStore } from './lib/store';
 import { Budget } from './pages/Budget';
@@ -40,6 +41,7 @@ const href = (r: Route) => (r === 'home' ? '#/' : `#/${r}`);
 export function App() {
   const { data, op, t, lang, setLang, online, lastUpdated, loadError, refresh } = useStore();
   const prefs = usePrefs();
+  const seal = useMonogram();
   const [route, setRoute] = useState<Route>(readRoute);
   const [unlocking, setUnlocking] = useState(false);
 
@@ -80,7 +82,7 @@ export function App() {
       <div className="shell">
         <header className="top">
           <a className="brand" href="#/">
-            <img className="seal-disc" src="/img/seal-el.png" alt="" width={54} height={54} />
+            <img className="seal-disc" src={seal} alt="" width={54} height={54} />
             <span className="brand-text">
               <span className="brand-name">{t('heading.home')}</span>
               <span className="brand-sub on-wide-inline">{dateLine}</span>

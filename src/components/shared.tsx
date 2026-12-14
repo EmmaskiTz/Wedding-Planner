@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 import { promptInstall, snoozeInstall, useInstall, type InstallMode } from '../lib/install';
 import { daysUntil, eatDay, eatLocalToISO, eventDateTime, isoToEatLocal, money, pct, signedMoney } from '../lib/format';
 import { useStore } from '../lib/store';
-import type { Category, Notice, PublicState } from '../lib/types';
+import type { Category, GuestCounts, Notice, PublicState } from '../lib/types';
 import { noticeMessage, openWhatsApp } from '../lib/whatsapp';
 import { Bar, Button, Card, Field, FormSheet, Icon, IconButton, Kicker, MoreLink, useConfirm, type ButtonVariant } from './ui';
 
@@ -16,6 +16,26 @@ export function budgetTotals(s: PublicState) {
 /** Categories with spending but nothing planned. */
 export function unbudgeted(categories: Category[]): Category[] {
   return categories.filter((c) => c.planned <= 0 && c.spent > 0);
+}
+
+/** Whether to flag spending with no budget line (a Settings switch, on unless turned off). */
+export function warnUnbudgeted(s: PublicState): boolean {
+  return s.settings.warn_unbudgeted !== false;
+}
+
+/**
+ * Guest numbers in people (party sizes added up), falling back to invitations
+ * for data cached before party sizes existed.
+ */
+export function guestPeople(g: GuestCounts) {
+  return {
+    invitations: g.total,
+    people: g.people ?? g.total,
+    confirmed: g.people_confirmed ?? g.confirmed,
+    pending: g.people_pending ?? g.pending,
+    declined: g.people_declined ?? g.declined,
+    cardsSent: g.cards_sent ?? 0,
+  };
 }
 
 /**

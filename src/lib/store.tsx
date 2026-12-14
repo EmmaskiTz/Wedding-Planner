@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, AppError, supabase } from './api';
 import { errorKey, translate, type Lang, type TKey } from './i18n';
-import { clockTime } from './format';
+import { clockTime, setCurrency } from './format';
 import type { OperatorState, PublicState } from './types';
 
 const K_TOKEN = 'wp.token';
@@ -71,7 +71,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const tokenRef = useRef(token);
   tokenRef.current = token;
 
-  const t = useCallback<T>((key, vars) => translate(lang, key, vars), [lang]);
+  // Every amount and label carries the currency from Settings. Set it before
+  // anything renders, and give t a new identity when it changes.
+  const cur = (op ?? pub)?.settings.currency;
+  setCurrency(cur);
+  const t = useCallback<T>((key, vars) => translate(lang, key, vars), [lang, cur]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setLang = useCallback((l: Lang) => {
     localStorage.setItem(K_LANG, l);
