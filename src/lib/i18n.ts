@@ -483,7 +483,7 @@ const dict = {
   'common.amounts_tzs': { sw: 'Kiasi kwa TZS', en: 'Amounts in TZS' },
   'due.in': { sw: 'Baada ya siku {n}', en: 'In {n} days' },
 
-  'home.hello': { sw: 'Habari, {name}', en: 'Habari, {name}' },
+  'home.hello': { sw: 'Habari, {name}', en: 'Hello, {name}' },
   'home.welcome': { sw: 'Karibu', en: 'Welcome' },
   'home.countdown': { sw: 'Siku zilizobaki', en: 'Countdown' },
   'home.days_to_wedding': { sw: 'Siku hadi harusi', en: 'Days to the wedding' },
