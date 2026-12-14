@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ExportButton, InstallSteps } from '../components/shared';
 import {
   Avatar, Button, Card, Empty, Field, FormSheet, Icon, IconButton, PageHead, Pill, Segmented, Switch,
 } from '../components/ui';
 import { api, AppError } from '../lib/api';
 import { promptInstall, useInstall } from '../lib/install';
-import { clockTime, displayPhone, money } from '../lib/format';
+import { buildPledgeRows, clockTime, displayPhone, money } from '../lib/format';
 import { errorKey, type Lang, type TKey } from '../lib/i18n';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { useStore } from '../lib/store';
-import type { ActivityEntry, OperatorInfo, OperatorState, Role } from '../lib/types';
-import { openWhatsApp, summaryMessage } from '../lib/whatsapp';
+import { shrinkSeal, useMonogram } from '../lib/monogram';
+import { CURRENCIES, type ActivityEntry, type Category, type Currency, type OperatorInfo, type OperatorState, type Role } from '../lib/types';
+import { defaultTemplate, fillTemplate, openWhatsApp, summaryMessage, TEMPLATE_TAGS } from '../lib/whatsapp';
 
 const EVENT_FORM = 'event-form';
 
@@ -30,6 +31,8 @@ export function Settings({ onUnlock }: { onUnlock: () => void }) {
         {op && isAdmin && <EventForm op={op} />}
         <LookCard />
         {op && <AccessCard op={op} />}
+        {op && isAdmin && <BudgetRulesCard op={op} />}
+        {op && isAdmin && <ReminderCard op={op} />}
         {op && <ReportsCard />}
         <InstallCard />
         {op && isAdmin && <Activity />}
@@ -59,15 +62,18 @@ function EventForm({ op }: { op: OperatorState }) {
   const [deadline, setDeadline] = useState(s.deadline_date ?? '');
   const [venue, setVenue] = useState(s.venue);
   const [bride, setBride] = useState(Boolean(s.bride_side));
+  const [cur, setCur] = useState<Currency>(s.currency ?? 'TZS');
   const [busy, setBusy] = useState(false);
   const dirty = couple !== s.couple_names || date !== (s.wedding_date ?? '') || deadline !== (s.deadline_date ?? '') || venue !== s.venue
-    || bride !== Boolean(s.bride_side);
+    || bride !== Boolean(s.bride_side) || cur !== (s.currency ?? 'TZS');
   return (
     <Card as="form" id={EVENT_FORM} className="card-raised form" aria-labelledby="s-wed" onSubmit={async (e: React.FormEvent) => {
       e.preventDefault();
       if (!dirty || busy) return;
       setBusy(true);
-      await run((tok) => api.saveSettings(tok, { family_title: s.family_title, couple_names: couple, wedding_date: date, deadline_date: deadline, venue, bride_side: bride }), 'common.saved');
+      await run((tok) => api.saveSettings(tok, {
+        family_title: s.family_title, couple_names: couple, wedding_date: date, deadline_date: deadline, venue, bride_side: bride, currency: cur,
+      }), 'common.saved');
       setBusy(false);
     }}>
       <h2 id="s-wed" className="sec-title">{t('settings.event')}</h2>
@@ -83,9 +89,16 @@ function EventForm({ op }: { op: OperatorState }) {
         </Field>
       </div>
       <p className="hint">{t('settings.deadline_hint')}</p>
-      <Field label={t('settings.venue')}>{(id) =>
-        <input id={id} value={venue} maxLength={120} placeholder={t('settings.venue_ph')} onChange={(e) => setVenue(e.target.value)} />}
-      </Field>
+      <div className="form-row">
+        <Field label={t('settings.venue')}>{(id) =>
+          <input id={id} value={venue} maxLength={120} placeholder={t('settings.venue_ph')} onChange={(e) => setVenue(e.target.value)} />}
+        </Field>
+        <Field label={t('settings.currency')} hint={t('settings.currency_hint')}>{(id) =>
+          <select id={id} value={cur} onChange={(e) => setCur(e.target.value as Currency)}>
+            {CURRENCIES.map((c) => <option key={c} value={c}>{t(`currency.${c}`)}</option>)}
+          </select>}
+        </Field>
+      </div>
       <div className="switch-row">
         <span className="switch-text">
           <label htmlFor="st-bride">{t('settings.bride_side')}</label>
@@ -101,8 +114,25 @@ function EventForm({ op }: { op: OperatorState }) {
 }
 
 function LookCard() {
-  const { t, lang, setLang } = useStore();
+  const { t, lang, setLang, isAdmin, run, toast, data } = useStore();
   const prefs = usePrefs();
+  const seal = useMonogram();
+  const custom = (data?.settings.monogram_v ?? 0) > 0;
+  const file = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const pick = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true);
+    try {
+      const image = await shrinkSeal(f);
+      await run((tok) => api.setMonogram(tok, image), 'settings.seal_saved');
+    } catch {
+      toast(t('settings.seal_bad'), 'error');
+    } finally {
+      setBusy(false);
+      if (file.current) file.current.value = '';
+    }
+  };
   return (
     <Card className="card-raised" aria-labelledby="s-look">
       <h2 id="s-look" className="sec-title">{t('settings.look')}</h2>
@@ -126,11 +156,23 @@ function LookCard() {
         <Switch id="st-lite" checked={prefs.lite} onChange={(v) => setPrefs({ lite: v })} />
       </div>
       <div className="switch-row">
-        <img className="seal-sample" src="/img/seal-el.png" alt={t('settings.seal_alt')} />
+        <img className="seal-sample" src={seal} alt={custom ? t('settings.seal_custom_alt') : t('settings.seal_alt')} />
         <span className="switch-text">
           <span className="switch-title">{t('settings.seal')}</span>
           <span>{t('settings.seal_hint')}</span>
         </span>
+        {isAdmin && (
+          <span className="seal-btns">
+            <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => void pick(e.target.files?.[0])} />
+            <Button small variant="light" disabled={busy} onClick={() => file.current?.click()}>
+              {busy ? t('common.saving') : t('settings.seal_change')}
+            </Button>
+            {custom && (
+              <Button small variant="ghost" disabled={busy}
+                onClick={() => void run((tok) => api.setMonogram(tok, ''), 'settings.seal_reset_done')}>{t('settings.seal_reset')}</Button>
+            )}
+          </span>
+        )}
       </div>
     </Card>
   );
@@ -171,6 +213,152 @@ function AccessCard({ op }: { op: OperatorState }) {
         <li><strong>{t('settings.viewer')}</strong> {t('settings.role_viewer')}</li>
       </ul>
       {editing && <OperatorForm operator={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+    </Card>
+  );
+}
+
+/**
+ * Lines planned as a share of the others (Zawadi, Contingency), and the
+ * warning for spending with no budget line. Each change saves at once.
+ */
+function BudgetRulesCard({ op }: { op: OperatorState }) {
+  const { t, run } = useStore();
+  const rules = op.categories.filter((c) => c.rule_pct);
+  const free = op.categories.filter((c) => !c.rule_pct);
+  const base = free.reduce((a, c) => a + c.planned, 0);
+  const [addId, setAddId] = useState('');
+  const [addPct, setAddPct] = useState('10');
+  const warn = op.settings.warn_unbudgeted !== false;
+
+  const setRule = (c: Category, pct: number | null) => run((tok) => api.save(tok, 'category', pct === null
+    // Back to a fixed amount: keep what the rule gave, so the total does not jump.
+    ? { id: c.id, rule_pct: null, planned: c.planned }
+    : { id: c.id, rule_pct: pct }), 'common.saved');
+
+  return (
+    <Card className="card-raised" aria-labelledby="s-rules">
+      <h2 id="s-rules" className="sec-title">{t('settings.rules')}</h2>
+      {rules.length === 0 && <p className="muted">{t('settings.rules_none')}</p>}
+      {rules.map((c) => <RuleRow key={c.id} category={c} onSave={(v) => setRule(c, v)} />)}
+      {free.length > 0 && (
+        <form className="rule-add" onSubmit={async (e) => {
+          e.preventDefault();
+          const line = free.find((c) => c.id === addId);
+          const n = Number(addPct.replace(',', '.'));
+          if (!line || !(n > 0 && n <= 50)) return;
+          const r = await setRule(line, n);
+          if (r.ok) setAddId('');
+        }}>
+          <label className="sr" htmlFor="rule-line">{t('budget.category')}</label>
+          <select id="rule-line" value={addId} onChange={(e) => setAddId(e.target.value)}>
+            <option value="">{t('settings.rule_pick')}</option>
+            {free.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <span className="pct-box">
+            <label className="sr" htmlFor="rule-pct">{t('budget.share_pct')}</label>
+            <input id="rule-pct" type="number" inputMode="decimal" min={0.5} max={50} step={0.5} value={addPct}
+              onChange={(e) => setAddPct(e.target.value)} />
+            <span aria-hidden="true">%</span>
+          </span>
+          <Button type="submit" small variant="light" icon="plus" disabled={!addId}>{t('settings.rule_add')}</Button>
+        </form>
+      )}
+      <p className="hint">{t('settings.rules_hint', { base: money(base) })}</p>
+      <div className="switch-row">
+        <span className="switch-text">
+          <label htmlFor="st-warn">{t('settings.warn')}</label>
+          <span>{t('settings.warn_hint')}</span>
+        </span>
+        <Switch id="st-warn" checked={warn} onChange={(v) => void run((tok) => api.saveSettings(tok, { warn_unbudgeted: v }), 'common.saved')} />
+      </div>
+    </Card>
+  );
+}
+
+function RuleRow({ category, onSave }: { category: Category; onSave: (pct: number | null) => void }) {
+  const { t } = useStore();
+  const shown = String(Number((category.rule_pct ?? 0).toFixed(2)));
+  const [v, setV] = useState(shown);
+  useEffect(() => setV(shown), [shown]);
+  const commit = () => {
+    const n = Number(v.replace(',', '.'));
+    if (v === shown) return;
+    if (n > 0 && n <= 50) onSave(n);
+    else setV(shown);
+  };
+  return (
+    <div className="rule-row">
+      <span className="switch-text">
+        <span className="switch-title">{category.name}</span>
+        <span className="num">{t('settings.rule_gives', { amount: money(category.planned) })}</span>
+      </span>
+      <span className="pct-box">
+        <input type="number" inputMode="decimal" min={0.5} max={50} step={0.5} value={v} aria-label={`${category.name}: ${t('budget.share_pct')}`}
+          onChange={(e) => setV(e.target.value)} onBlur={commit}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }} />
+        <span aria-hidden="true">%</span>
+      </span>
+      <IconButton icon="close" plain label={t('settings.rule_remove', { name: category.name })} onClick={() => onSave(null)} />
+    </div>
+  );
+}
+
+/** The WhatsApp message sent to remind a contributor, with the words that fill in for each person. */
+function ReminderCard({ op }: { op: OperatorState }) {
+  const { t, run, lang } = useStore();
+  const saved = (op.reminder_template ?? '').trim();
+  const standard = defaultTemplate(lang);
+  const [text, setText] = useState(saved || standard);
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const sample = useMemo(() => {
+    const owing = buildPledgeRows(op.contributors, op.payments).filter((r) => r.balance > 0).sort((a, b) => b.balance - a.balance);
+    return owing[0] ?? { name: 'Joseph Mrema', pledged: 2000000, received: 0, balance: 2000000 };
+  }, [op.contributors, op.payments]);
+  const dirty = text.trim() !== (saved || standard).trim();
+
+  const insert = (tag: string) => {
+    const el = box.current;
+    const token = `{${tag}}`;
+    if (!el) { setText((cur) => cur + token); return; }
+    const a = el.selectionStart ?? text.length;
+    const b = el.selectionEnd ?? text.length;
+    const next = text.slice(0, a) + token + text.slice(b);
+    setText(next);
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(a + token.length, a + token.length); });
+  };
+
+  return (
+    <Card as="form" className="card-raised form" aria-labelledby="s-msg" onSubmit={async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!dirty || busy) return;
+      setBusy(true);
+      // The standard message is stored as empty, so it follows the language and currency.
+      const value = text.trim() === standard.trim() ? '' : text.trim();
+      await run((tok) => api.saveSettings(tok, { reminder_template: value }), 'common.saved');
+      setBusy(false);
+    }}>
+      <div className="card-head">
+        <h2 id="s-msg" className="sec-title">{t('settings.reminder')}</h2>
+      </div>
+      <p className="muted small">{t('settings.reminder_hint')}</p>
+      <label className="sr" htmlFor="st-msg">{t('settings.reminder')}</label>
+      <textarea id="st-msg" ref={box} rows={7} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
+      <div className="tag-row">
+        <span className="lbl">{t('settings.insert')}</span>
+        {TEMPLATE_TAGS.map((tag) => (
+          <button key={tag} type="button" className="tag-chip" onClick={() => insert(tag)}>
+            <code>{`{${tag}}`}</code> {t(`tpl.${tag}`)}
+          </button>
+        ))}
+      </div>
+      <div className="bubble bubble-light">{fillTemplate(text, sample, op.settings.couple_names)}</div>
+      <div className="actions">
+        {text.trim() !== standard.trim() && (
+          <Button variant="ghost" onClick={() => setText(standard)}>{t('settings.reminder_standard')}</Button>
+        )}
+        <button type="submit" className="btn btn-primary" disabled={!dirty || busy}>{busy ? t('common.saving') : t('common.save')}</button>
+      </div>
     </Card>
   );
 }

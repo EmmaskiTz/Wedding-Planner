@@ -5,8 +5,19 @@ import type { Tone } from '../components/ui';
 export const TZ = 'Africa/Dar_es_Salaam';
 const locale = (lang: Lang) => (lang === 'sw' ? 'sw-TZ' : 'en-GB');
 
+let cur = 'TZS';
+
+/** The currency label on every amount, from Settings. Amounts are never converted. */
+export function currency(): string {
+  return cur;
+}
+
+export function setCurrency(c: string | undefined) {
+  cur = c === 'USD' ? 'USD' : 'TZS';
+}
+
 export function money(n: number): string {
-  return 'TZS ' + Math.round(n).toLocaleString('en-US');
+  return cur + ' ' + Math.round(n).toLocaleString('en-US');
 }
 
 export function signedMoney(n: number): string {
@@ -59,9 +70,9 @@ export function longDate(dateISO: string, lang: Lang): string {
 export function shortMoney(n: number): string {
   const a = Math.abs(n);
   const sign = n < 0 ? '-' : '';
-  if (a >= 1e6) return `TZS ${sign}${(a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '')}M`;
-  if (a >= 1e4) return `TZS ${sign}${Math.round(a / 1e3)}K`;
-  return 'TZS ' + sign + grouped(a);
+  if (a >= 1e6) return `${cur} ${sign}${(a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '')}M`;
+  if (a >= 1e4) return `${cur} ${sign}${Math.round(a / 1e3)}K`;
+  return cur + ' ' + sign + grouped(a);
 }
 
 /** Dates read "Sat 6 Feb 2027" in the design, without the comma some browsers put after the weekday. */

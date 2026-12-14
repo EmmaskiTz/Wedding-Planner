@@ -116,12 +116,15 @@ const NEW_PHASE = '__new_phase__';
 function TaskForm({ task, phases, initialPhase, onClose }: {
   task: Task | null; phases: string[]; initialPhase?: string; onClose: () => void;
 }) {
-  const { t, run } = useStore();
+  const { t, run, data } = useStore();
   const [label, setLabel] = useState(task?.label ?? '');
   // A new task starts in the last phase; with no phases yet, it starts with a new one.
   const [phase, setPhase] = useState(task ? task.phase : initialPhase ?? phases[phases.length - 1] ?? NEW_PHASE);
   const [newPhase, setNewPhase] = useState('');
   const [due, setDue] = useState(task?.due_date ?? '');
+  const categories = data?.categories ?? [];
+  const [cat, setCat] = useState(task?.category_id && categories.some((c) => c.id === task.category_id) ? task.category_id : '');
+  const [note, setNote] = useState(task?.note ?? '');
   const options = task && !phases.includes(task.phase) ? [...phases, task.phase] : phases;
   const adding = phase === NEW_PHASE;
   const [confirmNode, ask] = useConfirm();
@@ -135,7 +138,7 @@ function TaskForm({ task, phases, initialPhase, onClose }: {
         }}>{t('common.delete')}</Button>
       )}
       onSubmit={async () => (await run((tok) => api.save(tok, 'task',
-        { id: task?.id, label, phase: adding ? newPhase.trim() : phase, due_date: due }), 'common.saved')).ok}>
+        { id: task?.id, label, phase: adding ? newPhase.trim() : phase, due_date: due, category_id: cat, note }), 'common.saved')).ok}>
       <Field label={t('tasks.label')}>{(id) =>
         <input id={id} value={label} required maxLength={160} autoFocus onChange={(e) => setLabel(e.target.value)} />}
       </Field>
@@ -153,6 +156,15 @@ function TaskForm({ task, phases, initialPhase, onClose }: {
       )}
       <Field label={`${t('tasks.due')} (${t('common.optional')})`} hint={t('tasks.due_hint')}>{(id) =>
         <input id={id} type="date" value={due} onChange={(e) => setDue(e.target.value)} />}
+      </Field>
+      <Field label={`${t('tasks.budget_line')} (${t('common.optional')})`} hint={t('tasks.budget_line_hint')}>{(id) =>
+        <select id={id} value={cat} onChange={(e) => setCat(e.target.value)}>
+          <option value="">{t('tasks.no_line')}</option>
+          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>}
+      </Field>
+      <Field label={`${t('tasks.note')} (${t('common.optional')})`} hint={t('tasks.note_hint')}>{(id) =>
+        <input id={id} value={note} maxLength={160} placeholder={t('tasks.note_ph')} onChange={(e) => setNote(e.target.value)} />}
       </Field>
       {confirmNode}
     </FormSheet>

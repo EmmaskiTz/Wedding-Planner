@@ -7,9 +7,10 @@ import {
 } from '../components/ui';
 import { api } from '../lib/api';
 import {
-  buildPledgeRows, dayDate, dayMonth, displayPhone, grouped, groupDigits, maskPhone, money, parseAmount, pct, shortDate, shortMoney,
+  buildPledgeRows, dayDate, dayMonth, displayPhone, eatDay, grouped, groupDigits, maskPhone, money, parseAmount, pct, shortDate, shortMoney,
   STATUS_PILL, todayISO, type PledgeRow, type PledgeStatus,
 } from '../lib/format';
+import type { Lang } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { METHODS, SIDES, type Contributor, type Method, type OperatorState, type Payment, type PublicState, type Side } from '../lib/types';
 import { balanceMessage, openWhatsApp } from '../lib/whatsapp';
@@ -97,7 +98,24 @@ function ViewerPledges() {
 // ---------------------------------------------------------------- operators
 
 type StatusFilter = 'all' | 'not_paid' | 'partly' | 'paid' | 'overpaid' | 'no_pledge';
-type SortKey = 'balance' | 'pledged' | 'received' | 'name' | 'recent' | 'last_paid';
+type SortKey = 'balance' | 'pledged' | 'received' | 'name' | 'recent' | 'last_paid' | 'reminded';
+
+/**
+ * Open the WhatsApp message for a contributor. A reminder about a balance also
+ * stamps them as reminded today, so the committee sees who was chased when.
+ */
+function useRemind(op: OperatorState) {
+  const { lang, run } = useStore();
+  return (r: PledgeRow) => {
+    openWhatsApp(balanceMessage(r, op, lang), r.phone);
+    if (r.balance > 0) void run((tok) => api.markReminded(tok, r.id));
+  };
+}
+
+/** "Never reminded" or "Reminded 11 Dec". */
+function remindedText(r: PledgeRow, t: ReturnType<typeof useStore>['t'], lang: Lang): string {
+  return r.last_reminded_at ? t('pledges.reminded_on', { date: dayMonth(eatDay(r.last_reminded_at), lang) }) : t('pledges.never_reminded');
+}
 
 function lastPaid(r: PledgeRow): string {
   return r.payments.reduce((a, p) => (p.paid_on > a ? p.paid_on : a), '');
@@ -178,11 +196,12 @@ function Chase({ rows, op, sectionRef, onOpen, onPay, onSeeAll }: {
   rows: PledgeRow[]; op: OperatorState; sectionRef: React.RefObject<HTMLElement | null>;
   onOpen: (id: string) => void; onPay: (id: string) => void; onSeeAll: () => void;
 }) {
-  const { t, lang } = useStore();
+  const { t, lang, isAdmin } = useStore();
+  const remind = useRemind(op);
   const top = rows.slice(0, 5);
   const [picked, setPicked] = useState<string | null>(null);
   const preview = top.find((r) => r.id === picked) ?? top[0]!;
-  const sub = (r: PledgeRow) => [r.phone && maskPhone(r.phone), r.group_name].filter(Boolean).join(' · ');
+  const sub = (r: PledgeRow) => [r.phone && maskPhone(r.phone), remindedText(r, t, lang)].filter(Boolean).join(' · ');
   return (
     <div className="chase-row">
       <section className="card chase" aria-labelledby="h-chase" ref={sectionRef}>
@@ -209,9 +228,9 @@ function Chase({ rows, op, sectionRef, onOpen, onPay, onSeeAll }: {
               <span className="on-wide-inline chase-pill"><Pill tone={STATUS_PILL[r.status]}>{t(`pstatus.${r.status}`)}</Pill></span>
               <span className="chase-btns">
                 <Button small icon="whatsapp" className="on-wide-inline-flex"
-                  onClick={() => { setPicked(r.id); openWhatsApp(balanceMessage(r, op, lang), r.phone); }}>{t('pledges.remind')}</Button>
+                  onClick={() => { setPicked(r.id); remind(r); }}>{t('pledges.remind')}</Button>
                 <IconButton icon="whatsapp" solid label={t('pledges.remind_on_wa', { name: r.name })} className="on-narrow-inline-flex big"
-                  onClick={() => openWhatsApp(balanceMessage(r, op, lang), r.phone)} />
+                  onClick={() => remind(r)} />
                 <IconButton icon="wallet" label={t('pledges.pay_from', { name: r.name })} className="big-narrow" onClick={() => onPay(r.id)} />
               </span>
             </li>
@@ -233,10 +252,11 @@ function Chase({ rows, op, sectionRef, onOpen, onPay, onSeeAll }: {
           </span>
         </div>
         <div className="bubble">{balanceMessage(preview, op, lang)}</div>
-        <Button variant="gold" caps icon="whatsapp" onClick={() => openWhatsApp(balanceMessage(preview, op, lang), preview.phone)}>
+        <Button variant="gold" caps icon="whatsapp" onClick={() => remind(preview)}>
           {t('pledges.open_wa')}
         </Button>
         <p className="preview-note">{t('pledges.wa_note')}</p>
+        {isAdmin && <a className="preview-link" href="#/settings">{t('pledges.edit_template')}</a>}
       </aside>
     </div>
   );
@@ -245,6 +265,7 @@ function Chase({ rows, op, sectionRef, onOpen, onPay, onSeeAll }: {
 /** Every unpaid pledge in one list, reminded one at a time. */
 function RemindQueue({ rows, op, onClose }: { rows: PledgeRow[]; op: OperatorState; onClose: () => void }) {
   const { t, lang } = useStore();
+  const remind = useRemind(op);
   const [sent, setSent] = useState<Set<string>>(new Set());
   return (
     <Sheet title={t('pledges.remind_all')} onClose={onClose}>
@@ -255,11 +276,11 @@ function RemindQueue({ rows, op, onClose }: { rows: PledgeRow[]; op: OperatorSta
             <Avatar name={r.name} size={36} />
             <span className="queue-text">
               <span className="strong">{r.name}</span>
-              <span className="small muted num">{money(r.balance)}{r.phone ? ` · ${maskPhone(r.phone)}` : ` · ${t('pledges.no_phone')}`}</span>
+              <span className="small muted num">{[money(r.balance), r.phone ? maskPhone(r.phone) : t('pledges.no_phone'), remindedText(r, t, lang)].join(' · ')}</span>
             </span>
             {sent.has(r.id) && <Pill tone="green" small>{t('pledges.opened')}</Pill>}
             <IconButton icon="whatsapp" solid={!sent.has(r.id)} label={t('pledges.remind_on_wa', { name: r.name })} onClick={() => {
-              openWhatsApp(balanceMessage(r, op, lang), r.phone);
+              remind(r);
               setSent((s) => new Set(s).add(r.id));
             }} />
           </li>
@@ -280,6 +301,7 @@ export function groupsOf(contributors: Contributor[]): string[] {
 function ContributorList({ rows, onOpen, onPay, op }:
   { rows: PledgeRow[]; onOpen: (id: string) => void; onPay: (id: string) => void; op: OperatorState }) {
   const { t, lang } = useStore();
+  const remind = useRemind(op);
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [sort, setSort] = useState<SortKey>('balance');
@@ -296,6 +318,9 @@ function ContributorList({ rows, onOpen, onPay, op }:
       if (sort === 'received') return b.received - a.received || a.name.localeCompare(b.name);
       if (sort === 'recent') return b.created_at.localeCompare(a.created_at);
       if (sort === 'last_paid') return lastPaid(b).localeCompare(lastPaid(a)) || a.name.localeCompare(b.name);
+      // Who has waited longest for a reminder: unpaid balances first, never reminded before oldest.
+      if (sort === 'reminded') return Number(b.balance > 0) - Number(a.balance > 0)
+        || (a.last_reminded_at ?? '').localeCompare(b.last_reminded_at ?? '') || b.balance - a.balance;
       return a.name.localeCompare(b.name);
     });
   const top = useRef<HTMLDivElement>(null);
@@ -323,6 +348,7 @@ function ContributorList({ rows, onOpen, onPay, op }:
             <option value="received">{t('pledges.sort_received')}</option>
             <option value="name">{t('pledges.sort_name')}</option>
             <option value="last_paid">{t('pledges.sort_last_paid')}</option>
+            <option value="reminded">{t('pledges.sort_reminded')}</option>
             <option value="recent">{t('pledges.sort_recent')}</option>
           </select>
         </label>
@@ -342,13 +368,12 @@ function ContributorList({ rows, onOpen, onPay, op }:
                   <th scope="col" className="r">{t('pledges.paid')}</th>
                   <th scope="col" className="r">{t('pledges.balance')}</th>
                   <th scope="col">{t('xl.status')}</th>
-                  <th scope="col">{t('xl.last_payment')}</th>
+                  <th scope="col">{t('pledges.last_reminder')}</th>
                   <th scope="col" className="r"><span className="sr">{t('common.actions')}</span></th>
                 </tr>
               </thead>
               <tbody>
                 {paged.items.map((r) => {
-                  const last = lastPaid(r);
                   return (
                     <tr key={r.id}>
                       <th scope="row">
@@ -361,18 +386,21 @@ function ContributorList({ rows, onOpen, onPay, op }:
                       <td className="r num">{grouped(r.received)}</td>
                       <td className="r num strong">{grouped(r.status === 'overpaid' ? r.received - r.pledged : r.balance)}</td>
                       <td><Pill tone={STATUS_PILL[r.status]}>{t(`pstatus.${r.status}`)}</Pill></td>
-                      <td className="muted">{last ? shortDate(last, lang) : t('pledges.never')}</td>
+                      <td className="muted nowrap">
+                        {r.balance <= 0 ? t('pledges.not_needed')
+                          : r.last_reminded_at ? shortDate(eatDay(r.last_reminded_at), lang) : t('pledges.never_short')}
+                      </td>
                       <td className="r">
                         <span className="row-btns">
                           {r.balance > 0 ? (
                             <>
                               <IconButton icon="whatsapp" label={t('pledges.remind_on_wa', { name: r.name })}
-                                onClick={() => openWhatsApp(balanceMessage(r, op, lang), r.phone)} />
+                                onClick={() => remind(r)} />
                               <IconButton icon="wallet" label={t('pledges.pay_from', { name: r.name })} onClick={() => onPay(r.id)} />
                             </>
                           ) : r.received > 0 ? (
                             <IconButton icon="whatsapp" label={t('pledges.thank', { name: r.name })}
-                              onClick={() => openWhatsApp(balanceMessage(r, op, lang), r.phone)} />
+                              onClick={() => remind(r)} />
                           ) : null}
                         </span>
                       </td>
@@ -533,6 +561,7 @@ function ContributorDetail({ row, op, onClose, onEdit, onPay, onEditPayment }: {
   row: PledgeRow; op: OperatorState; onClose: () => void; onEdit: () => void; onPay: () => void; onEditPayment: (p: Payment) => void;
 }) {
   const { t, lang, run } = useStore();
+  const remind = useRemind(op);
   const [confirmNode, ask] = useConfirm();
   const opNames = new Map(op.operators.map((o) => [o.id, o.name]));
   return (
@@ -566,10 +595,11 @@ function ContributorDetail({ row, op, onClose, onEdit, onPay, onEditPayment }: {
         {row.note && <p className="muted">{row.note}</p>}
         <div className="actions">
           <Button icon="plus" variant="gold" onClick={onPay}>{t('pledges.add_payment')}</Button>
-          <Button icon="whatsapp" variant="light" onClick={() => openWhatsApp(balanceMessage(row, op, lang), row.phone)}>
+          <Button icon="whatsapp" variant="light" onClick={() => remind(row)}>
             {t('pledges.share_balance')}
           </Button>
         </div>
+        {row.balance > 0 && <p className="muted small">{remindedText(row, t, lang)}</p>}
         <Kicker>{t('pledges.payment_history')}</Kicker>
         {row.payments.length === 0 && <p className="muted">{t('pledges.no_payments')}</p>}
         <ul className="mini-list">

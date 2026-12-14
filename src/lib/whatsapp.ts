@@ -1,5 +1,5 @@
 import { translate, type Lang } from './i18n';
-import { daysUntil, eventDateTime, longDate, money, pct, type PledgeRow } from './format';
+import { daysUntil, eventDateTime, grouped, longDate, money, pct, type PledgeRow } from './format';
 import type { Notice, PublicState } from './types';
 
 /** Opens WhatsApp with the text ready to send, to a number if given. */
@@ -43,7 +43,7 @@ export function summaryMessage(s: PublicState, lang: Lang): string {
     `${t('pool.spent')}: ${money(spent)}`,
     '',
     `${t('home.tasks_done')}: ${tasksDone} / ${s.tasks.length}`,
-    `${t('home.guests_confirmed')}: ${s.guest_counts.confirmed} / ${s.guest_counts.total}`,
+    `${t('home.guests_confirmed')}: ${s.guest_counts.people_confirmed ?? s.guest_counts.confirmed} / ${s.guest_counts.people ?? s.guest_counts.total}`,
   );
   const next = s.notices.find((n) => !n.done && n.starts_at && Date.parse(n.starts_at) >= Date.now());
   if (next) {
@@ -54,12 +54,30 @@ export function summaryMessage(s: PublicState, lang: Lang): string {
   return lines.join('\n');
 }
 
-export function balanceMessage(row: PledgeRow, s: PublicState, lang: Lang): string {
+/** The words a reminder message can carry, filled in for each contributor. */
+export const TEMPLATE_TAGS = ['jina', 'ahadi', 'amelipa', 'salio', 'harusi'] as const;
+export type TemplateTag = (typeof TEMPLATE_TAGS)[number];
+
+/** The message used while Settings has none of its own. */
+export function defaultTemplate(lang: Lang): string {
+  return translate(lang, 'wa.balance_tpl');
+}
+
+/**
+ * {jina} is the first name (as you would greet someone), the amounts are
+ * plain numbers (the message names the currency), {harusi} the couple.
+ */
+export function fillTemplate(tpl: string, row: Pick<PledgeRow, 'name' | 'pledged' | 'received' | 'balance'>, couple: string): string {
+  const first = row.name.trim().split(/\s+/)[0] || row.name;
+  const values: Record<TemplateTag, string> = {
+    jina: first, ahadi: grouped(row.pledged), amelipa: grouped(row.received), salio: grouped(row.balance), harusi: couple,
+  };
+  return tpl.replace(/\{(jina|ahadi|amelipa|salio|harusi)\}/g, (_, k: TemplateTag) => values[k]);
+}
+
+export function balanceMessage(row: PledgeRow, s: PublicState & { reminder_template?: string }, lang: Lang): string {
   if (row.pledged > 0 && row.balance > 0) {
-    return translate(lang, 'wa.balance', {
-      name: row.name, couple: s.settings.couple_names,
-      pledged: money(row.pledged), received: money(row.received), balance: money(row.balance),
-    });
+    return fillTemplate(s.reminder_template?.trim() || defaultTemplate(lang), row, s.settings.couple_names);
   }
   return translate(lang, 'wa.thanks', { name: row.name, couple: s.settings.couple_names, received: money(row.received) });
 }

@@ -1,3 +1,4 @@
+import { currency } from './format';
 // Interface text in Swahili (default) and English. Every key has both.
 // Use {name} placeholders for values.
 
@@ -67,8 +68,8 @@ const dict = {
   'access.unlock': { sw: 'Fungua kuhariri', en: 'Unlock editing' },
   'access.lock': { sw: 'Funga', en: 'Lock' },
   'access.as': { sw: 'Unahariri kama {name}', en: 'Editing as {name}' },
-  'access.admin': { sw: 'Msimamizi', en: 'Admin' },
-  'access.operator': { sw: 'Mhariri', en: 'Operator' },
+  'access.admin': { sw: 'Mmiliki', en: 'Owner' },
+  'access.operator': { sw: 'Mweka hazina', en: 'Treasurer' },
   'access.title': { sw: 'Fungua kuhariri', en: 'Unlock editing' },
   'access.intro': {
     sw: 'Kwa wahariri walioidhinishwa tu. Weka namba yako ya simu na PIN uliyopewa na msimamizi. Simu hii itabaki wazi hadi ubonyeze Funga.',
@@ -331,8 +332,8 @@ const dict = {
   'settings.deadline_date': { sw: 'Mwisho wa maandalizi', en: 'Preparations deadline' },
   'settings.deadline_hint': { sw: 'Si lazima. Siku zinahesabiwa hadi tarehe hii, kisha hadi siku ya harusi.', en: 'Optional. The countdown runs to this date, then to the wedding day.' },
   'settings.operators': { sw: 'Wahariri', en: 'Operators' },
-  'settings.add_operator': { sw: 'Mhariri mpya', en: 'New operator' },
-  'settings.edit_operator': { sw: 'Hariri mhariri', en: 'Edit operator' },
+  'settings.add_operator': { sw: 'Ongeza mwanakamati', en: 'Add a member' },
+  'settings.edit_operator': { sw: 'Hariri mwanakamati', en: 'Edit member' },
   'settings.role': { sw: 'Nafasi', en: 'Role' },
   'settings.active': { sw: 'Anaweza kuhariri', en: 'Can edit' },
   'settings.inactive': { sw: 'Amezimwa', en: 'Switched off' },
@@ -457,9 +458,11 @@ const dict = {
   'wa.summary_title': { sw: 'Muhtasari wa maandalizi', en: 'Planning summary' },
   'wa.days': { sw: 'Siku zilizobaki: {n}', en: 'Days to go: {n}' },
   'wa.deadline': { sw: 'Mwisho wa maandalizi: {date} (siku {n})', en: 'Preparations deadline: {date} ({n} days)' },
-  'wa.balance': {
-    sw: 'Habari {name}, asante kwa mchango wako kwa harusi ya {couple}.\nAhadi: {pledged}\nUmelipa: {received}\nSalio: {balance}\nMungu akubariki.',
-    en: 'Hello {name}, thank you for your support for the wedding of {couple}.\nPledged: {pledged}\nPaid: {received}\nBalance: {balance}\nGod bless you.',
+  // Placeholders stay in Swahili in both languages: {jina} first name, {ahadi} pledged,
+  // {amelipa} paid, {salio} balance, {harusi} the couple.
+  'wa.balance_tpl': {
+    sw: 'Habari {jina}, asante kwa mchango wako kwa harusi ya {harusi}.\nAhadi: TZS {ahadi}\nUmelipa: TZS {amelipa}\nSalio: TZS {salio}\nMungu akubariki.',
+    en: 'Hello {jina}, thank you for your support for the wedding of {harusi}.\nPledged: TZS {ahadi}\nPaid: TZS {amelipa}\nBalance: TZS {salio}\nGod bless you.',
   },
   'wa.thanks': {
     sw: 'Habari {name}, tumepokea jumla ya {received} kwa harusi ya {couple}. Asante sana, Mungu akubariki.',
@@ -617,11 +620,11 @@ const dict = {
   'guests.people': { sw: 'watu', en: 'people' },
   'guests.not_coming_n': { sw: '{n} hawatakuja', en: '{n} not coming' },
   'guests.waiting': { sw: 'Bado kujibu', en: 'Waiting to reply' },
-  'guests.follow_up': { sw: 'Wafuatilie baadaye', en: 'Follow up later' },
-  'guests.side_n': { sw: '{side} · {n}', en: '{side} · {n}' },
+  'guests.follow_up': { sw: 'Wafuatilie baada ya kadi kutumwa', en: 'Follow up after cards go out' },
+  'guests.side_n': { sw: '{side} · watu {n}', en: '{side} · {n} people' },
   'guests.list': { sw: 'Orodha ya wageni', en: 'Guest list' },
   'guests.tap_reply': { sw: 'Gusa jibu kulibadilisha', en: 'Tap a reply to change it' },
-  'guests.search_ph': { sw: 'Tafuta kwa jina', en: 'Search by name' },
+  'guests.search_ph': { sw: 'Tafuta kwa jina, kundi au simu', en: 'Search by name, group or phone' },
   'guests.guest': { sw: 'Mgeni', en: 'Guest' },
   'guests.reply': { sw: 'Jibu', en: 'Reply' },
   'guests.n_guests': { sw: 'Wageni {n}', en: '{n} guests' },
@@ -651,8 +654,8 @@ const dict = {
   'settings.access': { sw: 'Kamati na ruhusa', en: 'Committee and access' },
   'settings.viewer': { sw: 'Mtazamaji', en: 'Viewer' },
   'settings.role_admin': {
-    sw: 'anabadilisha kila kitu, pamoja na wahariri na taarifa za sherehe.',
-    en: 'can change everything, including operators and event details.',
+    sw: 'anabadilisha kila kitu, pamoja na wanakamati, taarifa za sherehe na mipangilio.',
+    en: 'can change everything, including members, event details and settings.',
   },
   'settings.role_operator': {
     sw: 'anarekodi michango, malipo, matumizi, kazi na wageni.',
@@ -663,12 +666,107 @@ const dict = {
     en: 'anyone with the link sees totals, the budget and the checklist only.',
   },
   'settings.lock_phone': { sw: 'Funga simu hii', en: 'Lock this phone' },
+
+  // ---------------------------------------------------------------- phase 2 of the design
+  'currency.TZS': { sw: 'TZS, shilingi ya Tanzania', en: 'TZS, Tanzanian shilling' },
+  'currency.USD': { sw: 'USD, dola ya Marekani', en: 'USD, US dollar' },
+  'settings.currency': { sw: 'Sarafu', en: 'Currency' },
+  'settings.currency_hint': { sw: 'Inabadilisha jina tu; kiasi hakibadilishwi.', en: 'Changes the label only; amounts are not converted.' },
+  'settings.seal_change': { sw: 'Badilisha', en: 'Change' },
+  'settings.seal_reset': { sw: 'Rudisha E na L', en: 'Back to E and L' },
+  'settings.seal_saved': { sw: 'Muhuri mpya umehifadhiwa', en: 'New seal saved' },
+  'settings.seal_reset_done': { sw: 'Muhuri wa E na L umerudi', en: 'The E and L seal is back' },
+  'settings.seal_bad': { sw: 'Picha hii haikufunguka. Jaribu PNG au JPEG.', en: 'That picture could not be opened. Try a PNG or JPEG.' },
+  'settings.seal_custom_alt': { sw: 'Muhuri wa harusi', en: 'Wedding monogram seal' },
+  'settings.rules': { sw: 'Kanuni za bajeti', en: 'Budget rules' },
+  'settings.rules_none': {
+    sw: 'Hakuna kipengele kinachopangwa kwa asilimia. Chagua kimoja hapa chini, kama Zawadi au Dharura.',
+    en: 'No budget line is planned as a share yet. Pick one below, such as Zawadi or Contingency.',
+  },
+  'settings.rules_hint': {
+    sw: 'Asilimia ni ya vipengele vyenye kiasi kamili ({base}).',
+    en: 'A share is of the lines planned as amounts ({base}).',
+  },
+  'settings.rule_pick': { sw: 'Chagua kipengele', en: 'Choose a line' },
+  'settings.rule_add': { sw: 'Weka kanuni', en: 'Add rule' },
+  'settings.rule_gives': { sw: 'Sehemu ya bajeti · {amount}', en: 'Share of the budget · {amount}' },
+  'settings.rule_remove': { sw: 'Ondoa kanuni ya {name}', en: 'Remove the rule on {name}' },
+  'settings.warn': { sw: 'Nionye kuhusu matumizi bila kipengele', en: 'Warn me about spending with no budget line' },
+  'settings.warn_hint': {
+    sw: 'Matumizi kwenye kipengele kisicho na kiasi kilichopangwa yanaonekana kwa rangi nyekundu.',
+    en: 'Spending on a line with nothing planned shows in red on Home and Budget.',
+  },
+  'settings.reminder': { sw: 'Ujumbe wa kukumbusha ahadi', en: 'Pledge reminder message' },
+  'settings.reminder_hint': {
+    sw: 'Unatumwa kupitia WhatsApp. Maneno kwenye mabano yanajazwa kwa kila mchangiaji.',
+    en: 'Sent through WhatsApp. The words in braces fill in for each contributor.',
+  },
+  'settings.insert': { sw: 'Weka', en: 'Insert' },
+  'settings.reminder_standard': { sw: 'Tumia ujumbe wa kawaida', en: 'Use the standard message' },
+  'tpl.jina': { sw: 'jina', en: 'name' },
+  'tpl.ahadi': { sw: 'ahadi', en: 'pledged' },
+  'tpl.amelipa': { sw: 'amelipa', en: 'paid' },
+  'tpl.salio': { sw: 'salio', en: 'balance' },
+  'tpl.harusi': { sw: 'maharusi', en: 'couple' },
+  'pledges.reminded_on': { sw: 'Alikumbushwa {date}', en: 'Reminded {date}' },
+  'pledges.never_reminded': { sw: 'Hajakumbushwa', en: 'Never reminded' },
+  'pledges.never_short': { sw: 'Bado', en: 'Never' },
+  'pledges.not_needed': { sw: 'Haihitajiki', en: 'Not needed' },
+  'pledges.last_reminder': { sw: 'Kumbusho la mwisho', en: 'Last reminder' },
+  'pledges.sort_reminded': { sw: 'Muda mrefu bila kumbusho', en: 'Longest since a reminder' },
+  'pledges.edit_template': { sw: 'Badilisha ujumbe', en: 'Edit the message template' },
+  'budget.rule_note': { sw: 'Kanuni ya {n} ya bajeti', en: '{n} of budget rule' },
+  'budget.notes_from_checklist': { sw: 'Maelezo chini ya kila kipengele yanatoka kwenye orodha ya kazi.', en: 'The notes under each line come from the checklist.' },
+  'budget.move_to': { sw: 'Hamishia {name}', en: 'Move to {name}' },
+  'budget.move_spending': { sw: 'Hamisha matumizi', en: 'Move the spending' },
+  'budget.move_title': { sw: 'Hamisha matumizi ya {name}', en: 'Move the {name} spending' },
+  'budget.move_body': {
+    sw: '{amount} iliyotumika kwenye {name} itahamia kipengele utakachochagua. Kila matumizi yanabaki na tarehe na maelezo yake.',
+    en: 'The {amount} spent on {name} moves to the line you choose. Each expense keeps its date and details.',
+  },
+  'budget.move_into': { sw: 'Hamishia kipengele', en: 'Move into' },
+  'budget.move': { sw: 'Hamisha', en: 'Move' },
+  'budget.moved': { sw: 'Matumizi yamehamishwa', en: 'Spending moved' },
+  'budget.plan_how': { sw: 'Jinsi kinavyopangwa', en: 'How it is planned' },
+  'budget.plan_amount': { sw: 'Kiasi', en: 'Amount' },
+  'budget.plan_share': { sw: 'Asilimia', en: 'Share' },
+  'budget.share_pct': { sw: 'Asilimia ya vipengele vingine (%)', en: 'Share of the other lines (%)' },
+  'budget.share_hint': { sw: 'Sasa ni {amount}, kutoka {base}', en: 'Now {amount}, from {base}' },
+  'tasks.budget_line': { sw: 'Kipengele cha bajeti', en: 'Budget line' },
+  'tasks.budget_line_hint': { sw: 'Kinaonyesha kiasi kilichopangwa chini ya kazi hii.', en: 'Shows the planned amount under this task.' },
+  'tasks.no_line': { sw: 'Hakuna', en: 'None' },
+  'tasks.note': { sw: 'Maelezo', en: 'Note' },
+  'tasks.note_hint': { sw: 'Yanaonekana chini ya kipengele chake kwenye Bajeti.', en: 'Shown under its line on the Budget page.' },
+  'tasks.note_ph': { sw: 'Mfano: Bado hajapatikana', en: 'For example: Not booked yet' },
+  'tasks.line_planned': { sw: '{amount} kimepangwa', en: '{amount} planned' },
+  'tasks.line_left': { sw: '{amount} kimebaki', en: '{amount} left' },
+  'tasks.line_over': { sw: 'imezidi kwa {amount}', en: 'over by {amount}' },
+  'tasks.line_none': { sw: 'hakuna kiasi kilichopangwa', en: 'nothing planned' },
+  'guests.cards_sent': { sw: 'Kadi zimetumwa', en: 'Cards sent' },
+  'guests.of_n': { sw: 'kati ya {n}', en: 'of {n}' },
+  'guests.to_send': { sw: '{n} bado kutumwa', en: '{n} still to send' },
+  'guests.n_invitations': { sw: 'Mialiko {n}', en: '{n} invitations' },
+  'guests.party_note': { sw: 'Idadi inahesabu kila mtu kwenye kadi moja', en: 'Party size counts everyone on one card' },
+  'guests.group': { sw: 'Kundi', en: 'Group' },
+  'guests.group_ph': { sw: 'Familia, Marafiki...', en: 'Family, Friends...' },
+  'guests.people_col': { sw: 'Watu', en: 'People' },
+  'guests.card': { sw: 'Kadi', en: 'Card' },
+  'guests.card_sent': { sw: 'Imetumwa', en: 'Sent' },
+  'guests.card_not_sent': { sw: 'Kadi bado', en: 'Not sent' },
+  'guests.card_sent_q': { sw: 'Kadi imetumwa', en: 'Card sent' },
+  'guests.toggle_card': { sw: 'Kadi ya {name}: {status}. Gusa kubadilisha', en: 'Card for {name}: {status}. Tap to change' },
+  'guests.n_sent': { sw: '{n} zimetumwa', en: '{n} sent' },
+  'guests.n_people': { sw: 'watu {n}', en: '{n} people' },
+  'guests.party_size': { sw: 'Idadi ya watu', en: 'Party size' },
+  'guests.party_hint': { sw: 'Wote kwenye kadi moja', en: 'Everyone on one card' },
 } satisfies Record<string, Record<Lang, string>>;
 
 export type TKey = keyof typeof dict;
 
 export function translate(lang: Lang, key: TKey, vars?: Record<string, string | number>): string {
   let s: string = dict[key][lang];
+  // Labels name the currency chosen in Settings ("Amount (USD)").
+  if (currency() !== 'TZS') s = s.split('TZS').join(currency());
   if (vars) {
     for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
   }

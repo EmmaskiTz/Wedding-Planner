@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { QuickForm } from '../components/QuickActions';
-import { budgetTotals, unbudgeted } from '../components/shared';
-import { AmountInput, Bar, Button, Card, Empty, Fab, Field, FormSheet, Icon, Kicker, Legend, PageHead, Stat, useConfirm } from '../components/ui';
+import { budgetTotals, unbudgeted, warnUnbudgeted } from '../components/shared';
+import { AmountInput, Bar, Button, Card, Empty, Fab, Field, FormSheet, Icon, Kicker, Legend, PageHead, Segmented, Stat, useConfirm } from '../components/ui';
 import { api } from '../lib/api';
 import { grouped, groupDigits, money, parseAmount, pct, shortDate, signedMoney, todayISO } from '../lib/format';
 import { useStore } from '../lib/store';
-import { METHODS, type Category, type Expense, type Method } from '../lib/types';
+import { METHODS, type Category, type Expense, type Method, type Task } from '../lib/types';
 
 type LineSort = 'planned' | 'used' | 'name';
 
@@ -23,6 +23,7 @@ export function Budget() {
   const [newExpense, setNewExpense] = useState(false);
   const [catFilter, setCatFilter] = useState('');
   const [sort, setSort] = useState<LineSort>('planned');
+  const [moving, setMoving] = useState<Category | null>(null);
   const opNames = useMemo(() => new Map((op?.operators ?? []).map((o) => [o.id, o.name])), [op]);
   if (!data) return null;
 
@@ -30,7 +31,8 @@ export function Budget() {
   const remaining = planned - spent;
   const { pledged, received } = data.totals;
   const gap = planned - pledged;
-  const loose = unbudgeted(data.categories);
+  const loose = warnUnbudgeted(data) ? unbudgeted(data.categories) : [];
+  const reserve = reserveLine(data.categories);
   const catNames = new Map(data.categories.map((c) => [c.id, c.name]));
   const expenses = [...(op?.expenses ?? [])]
     .filter((e) => !catFilter || e.category_id === catFilter)
@@ -49,10 +51,13 @@ export function Budget() {
     { label: t('budget.fund_none'), value: Math.max(0, planned - pledged), color: 'var(--danger-border)' },
   ];
 
+  // Under each line: a warning, else its budget rule, else the note of a checklist task that pays for it.
   const lineNote = (c: Category) => {
     if (c.planned <= 0 && c.spent > 0) return <span className="cell-sub neg strong">{t('budget.no_line')}</span>;
     if (c.planned > 0 && c.spent > c.planned) return <span className="cell-sub neg">{t('budget.over_by', { amount: money(c.spent - c.planned) })}</span>;
-    return null;
+    if (c.rule_pct) return <span className="cell-sub">{t('budget.rule_note', { n: fmtPct(c.rule_pct) })}</span>;
+    const note = taskNote(data.tasks, c.id);
+    return note ? <span className="cell-sub">{note}</span> : null;
   };
 
   return (
@@ -95,7 +100,16 @@ export function Budget() {
             <span className="alert-title">{t('budget.no_line_title', { name: c.name, amount: money(c.spent) })}</span>
             <span className="alert-body">{t('budget.no_line_body')}</span>
           </div>
-          {op && <Button onClick={() => setEditCat(c)}>{t('budget.set_budget')}</Button>}
+          {op && (
+            <span className="alert-btns">
+              <Button onClick={() => setEditCat(c)}>{t('budget.set_budget')}</Button>
+              {data.categories.length > 1 && (
+                <Button variant="light" onClick={() => setMoving(c)}>
+                  {reserve && reserve.id !== c.id ? t('budget.move_to', { name: reserve.name }) : t('budget.move_spending')}
+                </Button>
+              )}
+            </span>
+          )}
         </div>
       ))}
 
@@ -192,7 +206,7 @@ export function Budget() {
                 );
               })}
             </ul>
-            <p className="foot-note">{t('common.amounts_tzs')}</p>
+            <p className="foot-note">{t('common.amounts_tzs')}. {t('budget.notes_from_checklist')}</p>
           </>
         )}
       </Card>
@@ -266,7 +280,8 @@ export function Budget() {
         </Card>
       )}
 
-      {editCat && <CategoryForm category={editCat === 'new' ? null : editCat} onClose={() => setEditCat(null)} />}
+      {editCat && <CategoryForm category={editCat === 'new' ? null : editCat} categories={data.categories} onClose={() => setEditCat(null)} />}
+      {moving && <MoveSheet from={moving} categories={data.categories} preferred={reserve} onClose={() => setMoving(null)} />}
       {editExp && (
         <ExpenseForm categories={data.categories} expense={editExp.expense ?? null} categoryId={editExp.categoryId}
           onClose={() => setEditExp(null)} />
@@ -277,10 +292,54 @@ export function Budget() {
   );
 }
 
-function CategoryForm({ category, onClose }: { category: Category | null; onClose: () => void }) {
+/** "10%", "7.5%". */
+function fmtPct(n: number): string {
+  return `${Number(n.toFixed(2))}%`;
+}
+
+/** A line kept for surprises, the natural place to move stray spending. */
+function reserveLine(categories: Category[]): Category | undefined {
+  return categories.find((c) => /contingen|dharura|akiba/i.test(c.name));
+}
+
+/** The note of an open task on this line, else of the latest finished one. */
+function taskNote(tasks: Task[], categoryId: string): string {
+  const linked = tasks.filter((x) => x.category_id === categoryId && x.note);
+  const open = linked.find((x) => !x.done);
+  if (open) return open.note!;
+  return [...linked].sort((a, b) => (b.done_at ?? '').localeCompare(a.done_at ?? ''))[0]?.note ?? '';
+}
+
+/** Move every expense on a line with no budget into another line. */
+function MoveSheet({ from, categories, preferred, onClose }: {
+  from: Category; categories: Category[]; preferred?: Category; onClose: () => void;
+}) {
+  const { t, run } = useStore();
+  const targets = categories.filter((c) => c.id !== from.id);
+  const [to, setTo] = useState(preferred && preferred.id !== from.id ? preferred.id : '');
+  return (
+    <FormSheet title={t('budget.move_title', { name: from.name })} saveLabel={t('budget.move')} onClose={onClose}
+      onSubmit={async () => (await run((tok) => api.moveExpenses(tok, from.id, to), 'budget.moved')).ok}>
+      <p className="muted">{t('budget.move_body', { amount: money(from.spent), name: from.name })}</p>
+      <Field label={t('budget.move_into')}>{(id) =>
+        <select id={id} value={to} required onChange={(e) => setTo(e.target.value)}>
+          <option value="" disabled>{t('budget.category')}</option>
+          {targets.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>}
+      </Field>
+    </FormSheet>
+  );
+}
+
+function CategoryForm({ category, categories, onClose }: { category: Category | null; categories: Category[]; onClose: () => void }) {
   const { t, run } = useStore();
   const [name, setName] = useState(category?.name ?? '');
   const [planned, setPlanned] = useState(category ? groupDigits(String(category.planned)) : '');
+  const [mode, setMode] = useState<'amount' | 'share'>(category?.rule_pct ? 'share' : 'amount');
+  const [share, setShare] = useState(category?.rule_pct ? String(Number(category.rule_pct.toFixed(2))) : '10');
+  // A share is of the lines planned as amounts, this one left out.
+  const base = categories.filter((c) => !c.rule_pct && c.id !== category?.id).reduce((a, c) => a + c.planned, 0);
+  const shareNum = Number(share.replace(',', '.'));
   const [confirmNode, ask] = useConfirm();
   return (
     <FormSheet title={category ? t('budget.edit_category') : t('budget.add_category')} onClose={onClose}
@@ -292,14 +351,31 @@ function CategoryForm({ category, onClose }: { category: Category | null; onClos
         }}>{t('common.delete')}</Button>
       )}
       onSubmit={async () => (await run((tok) => api.save(tok, 'category', {
-        id: category?.id, name, planned: parseAmount(planned),
+        id: category?.id, name,
+        ...(mode === 'share' ? { rule_pct: shareNum } : { planned: parseAmount(planned), rule_pct: null }),
       }), 'common.saved')).ok}>
       <Field label={t('budget.category_name')}>{(id) =>
         <input id={id} value={name} required maxLength={60} autoFocus={!category} onChange={(e) => setName(e.target.value)} />}
       </Field>
-      <Field label={t('budget.planned_amount')}>{(id) =>
-        <AmountInput id={id} value={planned} onChange={setPlanned} autoFocus={Boolean(category)} />}
-      </Field>
+      <div className="field">
+        <span className="lbl">{t('budget.plan_how')}</span>
+        <Segmented<'amount' | 'share'> label={t('budget.plan_how')} value={mode} onChange={setMode} options={[
+          { value: 'amount', label: t('budget.plan_amount') },
+          { value: 'share', label: t('budget.plan_share') },
+        ]} />
+      </div>
+      {mode === 'amount' ? (
+        <Field label={t('budget.planned_amount')}>{(id) =>
+          <AmountInput id={id} value={planned} onChange={setPlanned} autoFocus={Boolean(category)} />}
+        </Field>
+      ) : (
+        <Field label={t('budget.share_pct')} hint={t('budget.share_hint', {
+          amount: money(Math.round((base * (Number.isFinite(shareNum) ? shareNum : 0)) / 100)), base: money(base),
+        })}>{(id) =>
+          <input id={id} type="number" inputMode="decimal" min={0.5} max={50} step={0.5} required value={share}
+            onChange={(e) => setShare(e.target.value)} />}
+        </Field>
+      )}
       {category && <p className="muted small">{t('budget.spent')}: {money(category.spent)}</p>}
       {confirmNode}
     </FormSheet>

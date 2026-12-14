@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Petals } from '../components/decor';
 import { QUICK, QuickForm, type QuickAction } from '../components/QuickActions';
 import {
-  budgetTotals, daysText, ExportButton, FeaturedNotice, NoticeLine, NoticeSheet, pace, pickFeatured, PoolPanel, unbudgeted,
+  budgetTotals, daysText, ExportButton, FeaturedNotice, guestPeople, NoticeLine, NoticeSheet, pace, pickFeatured, PoolPanel, unbudgeted,
+  warnUnbudgeted,
 } from '../components/shared';
 import { byDue, TaskRow, useTaskToggle } from '../components/tasks';
 import { Bar, Button, Card, Empty, Icon, Kicker, MoreLink, PageHead } from '../components/ui';
 import { dayDate, dayMonth, daysUntil, eatDay, money, pct, shortDate, shortMoney, todayLong } from '../lib/format';
+import { useMonogram } from '../lib/monogram';
 import { useStore } from '../lib/store';
 import type { Notice, PublicState } from '../lib/types';
 import { openWhatsApp, summaryMessage } from '../lib/whatsapp';
@@ -102,6 +104,7 @@ export function Home() {
 interface KeyDate { key: string; badge: string; title: string; status: 'done' | 'soon' | 'wedding'; statusText: string; meta: string; narrowMeta: string; cake?: boolean }
 
 function TitleCard({ s }: { s: PublicState }) {
+  const seal = useMonogram();
   const { t, lang } = useStore();
   const { wedding_date: wedding, deadline_date: deadline } = s.settings;
   const days = daysUntil(wedding);
@@ -140,7 +143,7 @@ function TitleCard({ s }: { s: PublicState }) {
   return (
     <section className="title-card" aria-label={t('home.countdown')}>
       <Petals />
-      <img className="tc-seal" src="/img/seal-el.png" alt="" />
+      <img className="tc-seal" src={seal} alt="" />
       <p className="tc-names">{s.settings.couple_names}</p>
       <div className={`tc-count ${showDeadline && wedding ? 'two' : ''}`}>
         {showDeadline && <Countdown n={dl} label={t('home.days_to_deadline')} today={t('home.deadline_today')}
@@ -191,9 +194,9 @@ function Tiles({ s, tasksDone, nextTask }: { s: PublicState; tasksDone: number; 
   const { t, lang, op } = useStore();
   const p = pace(s);
   const { planned, spent } = budgetTotals(s);
-  const loose = unbudgeted(s.categories);
+  const loose = warnUnbudgeted(s) ? unbudgeted(s.categories) : [];
   const looseSum = loose.reduce((a, c) => a + c.spent, 0);
-  const g = s.guest_counts;
+  const g = guestPeople(s.guest_counts);
 
   return (
     <div className="tiles">
@@ -217,9 +220,9 @@ function Tiles({ s, tasksDone, nextTask }: { s: PublicState; tasksDone: number; 
 
       <a className="tile" href="#/guests">
         <span className="tile-l">{t('home.guests_confirmed')}</span>
-        <span className="tile-v num">{g.confirmed}{g.total > 0 && <span className="tile-u"> / {g.total}</span>}</span>
-        <span className="tile-n">{g.total === 0 ? t('home.guests_none') : t('home.guests_waiting', { n: g.pending })}</span>
-        <span className="tile-link">{g.total === 0 && op ? t('home.start_list') : t('home.open_guests')}</span>
+        <span className="tile-v num">{g.confirmed}{g.people > 0 && <span className="tile-u"> / {g.people}</span>}</span>
+        <span className="tile-n">{g.people === 0 ? t('home.guests_none') : t('home.guests_waiting', { n: g.pending })}</span>
+        <span className="tile-link">{g.people === 0 && op ? t('home.start_list') : t('home.open_guests')}</span>
       </a>
 
       {loose.length > 0 ? (

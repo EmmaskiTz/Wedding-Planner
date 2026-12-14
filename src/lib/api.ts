@@ -62,6 +62,11 @@ export const api = {
     rpc<number>('op_rename_phase', { p_token: token, p_from: from, p_to: to }),
   saveSettings: (token: string, data: Record<string, unknown>) =>
     rpc<void>('op_save_settings', { p_token: token, p_data: data }),
+  markReminded: (token: string, id: string) => rpc<void>('op_mark_reminded', { p_token: token, p_id: id }),
+  moveExpenses: (token: string, from: string, to: string) =>
+    rpc<number>('op_move_expenses', { p_token: token, p_from: from, p_to: to }),
+  setMonogram: (token: string, image: string) => rpc<void>('op_set_monogram', { p_token: token, p_image: image }),
+  monogram: () => rpc<string | null>('get_monogram'),
   saveOperator: (token: string, data: Record<string, unknown>) =>
     rpc<Record<string, unknown>>('op_save_operator', { p_token: token, p_data: data }),
 };
