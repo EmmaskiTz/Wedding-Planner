@@ -1,20 +1,72 @@
 import { useMemo, useRef, useState } from 'react';
-import { ExportButton, Pager, PoolPanel, usePaged } from '../components/shared';
+import { QuickForm, type QuickAction } from '../components/QuickActions';
+import { budgetTotals, ExportButton, pace, Pager, usePaged } from '../components/shared';
 import {
-  AmountInput, Bar, Button, Card, Chips, Empty, Field, FormSheet, Icon, IconButton, Kicker, Pill, Segmented, Sheet, useConfirm,
+  AmountInput, Avatar, Bar, Button, Card, Chips, Empty, Field, FormSheet, Icon, IconButton, Kicker, Legend, PageHead, Pill,
+  SearchBox, Segmented, Sheet, Stat, useConfirm,
 } from '../components/ui';
 import { api } from '../lib/api';
 import {
-  buildPledgeRows, displayPhone, groupDigits, money, parseAmount, pct, shortDate, STATUS_PILL, todayISO,
-  type PledgeRow, type PledgeStatus,
+  buildPledgeRows, dayDate, dayMonth, displayPhone, grouped, groupDigits, maskPhone, money, parseAmount, pct, shortDate, shortMoney,
+  STATUS_PILL, todayISO, type PledgeRow, type PledgeStatus,
 } from '../lib/format';
 import { useStore } from '../lib/store';
-import { METHODS, SIDES, type Contributor, type Method, type OperatorState, type Payment, type Side } from '../lib/types';
+import { METHODS, SIDES, type Contributor, type Method, type OperatorState, type Payment, type PublicState, type Side } from '../lib/types';
 import { balanceMessage, openWhatsApp } from '../lib/whatsapp';
 
 export function Pledges() {
   const { op } = useStore();
   return op ? <OperatorPledges op={op} /> : <ViewerPledges />;
+}
+
+const narrow = () => window.matchMedia('(max-width: 899px)').matches;
+
+/** One decimal for small shares ("4.7%"), whole numbers otherwise. */
+function share(part: number, whole: number): string {
+  if (whole <= 0) return '0%';
+  const v = (part / whole) * 100;
+  return `${v > 0 && v < 10 ? v.toFixed(1).replace(/\.0$/, '') : Math.round(v)}%`;
+}
+
+// ---------------------------------------------------------------- totals (everyone)
+
+function PledgeTotals({ s }: { s: PublicState }) {
+  const { t, lang } = useStore();
+  const x = s.totals;
+  const { planned } = budgetTotals(s);
+  const p = pace(s);
+  const due = p ? t('pledges.due_by', { date: dayDate(p.date, lang) }) : '';
+  return (
+    <Card className="card-raised totals" aria-label={t('pledges.totals')}>
+      <div className="on-wide-block">
+        <div className="stats">
+          <Stat label={t('pool.pledged')} value={money(x.pledged)} note={planned ? t('pledges.of_budget', { n: share(x.pledged, planned) }) : undefined} />
+          <Stat label={t('pool.received')} value={money(x.received)} note={t('pledges.of_pledged', { n: share(x.received, x.pledged) })} />
+          <Stat label={t('pool.to_collect')} value={money(x.outstanding)} tone={x.outstanding > 0 ? 'danger' : undefined} note={due} />
+          <Stat label={t('pledges.pace')} value={p && x.outstanding > 0 ? shortMoney(p.perWeek) : '--'}
+            unit={p && x.outstanding > 0 ? t('pledges.per_week') : undefined}
+            note={p ? t('pledges.next_days', { n: p.days }) : t('home.pace_none')} />
+        </div>
+      </div>
+      <div className="on-narrow-block narrow-total">
+        <Stat label={t('pool.to_collect')} value={money(x.outstanding)} tone={x.outstanding > 0 ? 'danger' : undefined}
+          note={p && x.outstanding > 0 ? t('pledges.by_pace', { date: dayMonth(p.date, lang), amount: shortMoney(p.perWeek) }) : undefined} />
+      </div>
+      <div className="stack-sm">
+        <Bar value={pct(x.received, x.pledged)} color="var(--received)" size={12} min={10} />
+        <span className="on-wide-block">
+          <Legend items={[
+            { color: 'var(--received)', label: t('pool.received') },
+            { color: 'var(--track)', label: t('pool.to_collect'), border: true },
+          ]} />
+        </span>
+      </div>
+      <dl className="kv kv-2 on-narrow-grid">
+        <div><dt>{t('pool.pledged')}</dt><dd className="num">{money(x.pledged)}</dd></div>
+        <div><dt>{t('pool.received')} · {share(x.received, x.pledged)}</dt><dd className="num">{money(x.received)}</dd></div>
+      </dl>
+    </Card>
+  );
 }
 
 // ---------------------------------------------------------------- viewers: totals only
@@ -24,73 +76,81 @@ function ViewerPledges() {
   if (!data) return null;
   const x = data.totals;
   return (
-    <div className="page two-col">
+    <div className="page">
+      <PageHead eyebrow={t('eyebrow.pledges')} title={t('heading.pledges')} />
+      <PledgeTotals s={data} />
       <Card>
         <Kicker>{t('pledges.viewer_counts')}</Kicker>
-        <div className="count-grid">
-          <Count label={t('pledges.contributors')} n={x.contributors} />
-          <Count label={t('pstatus.paid')} n={x.paid_full} />
-          <Count label={t('pstatus.partly')} n={x.partly} />
-          <Count label={t('pstatus.not_paid')} n={x.not_paid} />
-          {x.no_pledge > 0 && <Count label={t('pstatus.no_pledge')} n={x.no_pledge} />}
-        </div>
-        <div className="stack-sm">
-          <div className="row-between"><span>{t('pool.received')}</span><strong>{money(x.received)} / {money(x.pledged)}</strong></div>
-          <Bar value={pct(x.received, x.pledged)} color="var(--bar-received)" thick />
+        <div className="stats stats-small">
+          <Stat label={t('pledges.contributors')} value={x.contributors} />
+          <Stat label={t('pstatus.paid')} value={x.paid_full} />
+          <Stat label={t('pstatus.partly')} value={x.partly} />
+          <Stat label={t('pstatus.not_paid')} value={x.not_paid} />
+          {x.no_pledge > 0 && <Stat label={t('pstatus.no_pledge')} value={x.no_pledge} />}
         </div>
         <p className="muted small">{t('access.viewer_note')}</p>
       </Card>
-      <PoolPanel s={data} />
     </div>
   );
-}
-
-function Count({ label, n }: { label: string; n: number }) {
-  return <div className="count"><span className="count-n">{n}</span><span className="count-l">{label}</span></div>;
 }
 
 // ---------------------------------------------------------------- operators
 
 type StatusFilter = 'all' | 'not_paid' | 'partly' | 'paid' | 'overpaid' | 'no_pledge';
-type SortKey = 'balance' | 'pledged' | 'received' | 'name' | 'recent';
+type SortKey = 'balance' | 'pledged' | 'received' | 'name' | 'recent' | 'last_paid';
+
+function lastPaid(r: PledgeRow): string {
+  return r.payments.reduce((a, p) => (p.paid_on > a ? p.paid_on : a), '');
+}
 
 function OperatorPledges({ op }: { op: OperatorState }) {
   const { t } = useStore();
-  const [view, setView] = useState<'contributors' | 'payments'>('contributors');
   const rows = useMemo(() => buildPledgeRows(op.contributors, op.payments), [op.contributors, op.payments]);
+  const [view, setView] = useState<'contributors' | 'payments'>('contributors');
   const [detail, setDetail] = useState<string | null>(null);
   const [editContributor, setEditContributor] = useState<Contributor | 'new' | null>(null);
   const [editPayment, setEditPayment] = useState<{ payment?: Payment; contributorId?: string } | null>(null);
-  const x = op.totals;
+  const [quick, setQuick] = useState<QuickAction | null>(null);
+  const [queue, setQueue] = useState(false);
+  const chaseRef = useRef<HTMLElement>(null);
+  const allRef = useRef<HTMLElement>(null);
   const detailRow = rows.find((r) => r.id === detail) ?? null;
+  const owing = rows.filter((r) => r.balance > 0).sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name));
 
   return (
     <div className="page">
-      <Card className="pledge-summary">
-        <div className="summary-3">
-          <div><span className="lbl">{t('pool.pledged')}</span><strong>{money(x.pledged)}</strong></div>
-          <div><span className="lbl">{t('pool.received')}</span><strong>{money(x.received)}</strong></div>
-          <div><span className="lbl">{t('pool.to_collect')}</span><strong>{money(x.outstanding)}</strong></div>
+      <PageHead eyebrow={t('eyebrow.pledges')} title={t('heading.pledges')}>
+        <Button variant="gold" caps icon="wallet" onClick={() => setQuick('payment')}>{t('pledges.add_payment')}</Button>
+        <Button variant="outline" caps icon="pledges" onClick={() => setEditContributor('new')}>{t('quick.new_pledge')}</Button>
+        {owing.length > 0 && <Button variant="outline" caps icon="whatsapp" onClick={() => setQueue(true)}>{t('pledges.remind_all')}</Button>}
+      </PageHead>
+
+      <PledgeTotals s={op} />
+
+      <div className="jump on-narrow-flex" role="group" aria-label={t('heading.pledges')}>
+        <button type="button" className="on" onClick={() => chaseRef.current?.scrollIntoView({ behavior: 'smooth' })}>{t('pledges.to_chase')}</button>
+        <button type="button" onClick={() => allRef.current?.scrollIntoView({ behavior: 'smooth' })}>{t('pledges.all_contributors')}</button>
+      </div>
+
+      {owing.length > 0 && (
+        <Chase rows={owing} op={op} sectionRef={chaseRef}
+          onOpen={(id) => setDetail(id)} onPay={(id) => setEditPayment({ contributorId: id })}
+          onSeeAll={() => { setView('contributors'); allRef.current?.scrollIntoView({ behavior: 'smooth' }); }} />
+      )}
+
+      <Card className="all-card" aria-labelledby="h-all" ref={allRef}>
+        <div className="card-head">
+          <Segmented label={t('heading.pledges')} value={view} onChange={setView} options={[
+            { value: 'contributors', label: t('pledges.all_contributors') },
+            { value: 'payments', label: t('pledges.payments') },
+          ]} />
+          <ExportButton kind="pledges" label={t('xl.pledges')} small />
         </div>
-        <Bar value={pct(x.received, x.pledged)} color="var(--bar-received)" thick />
-        <span className="muted small">
-          {t('pledges.count_summary', { n: x.contributors, paid: x.paid_full, partly: x.partly, none: x.not_paid })}
-        </span>
-        <div className="actions">
-          <Button icon="plus" onClick={() => setEditContributor('new')}>{t('pledges.add_contributor')}</Button>
-          <Button icon="plus" variant="gold" onClick={() => setEditPayment({})}>{t('pledges.add_payment')}</Button>
-          <ExportButton kind="pledges" label={t('xl.pledges')} />
-        </div>
+        <h2 id="h-all" className="sr">{view === 'contributors' ? t('pledges.all_contributors') : t('pledges.payments')}</h2>
+        {view === 'contributors'
+          ? <ContributorList rows={rows} onOpen={(id) => setDetail(id)} onPay={(id) => setEditPayment({ contributorId: id })} op={op} />
+          : <PaymentList op={op} rows={rows} onOpen={(p) => setEditPayment({ payment: p })} />}
       </Card>
-
-      <Segmented label={t('heading.pledges')} value={view} onChange={setView} options={[
-        { value: 'contributors', label: t('pledges.contributors') },
-        { value: 'payments', label: t('pledges.payments') },
-      ]} />
-
-      {view === 'contributors'
-        ? <ContributorList rows={rows} onOpen={(id) => setDetail(id)} />
-        : <PaymentList op={op} rows={rows} onOpen={(p) => setEditPayment({ payment: p })} />}
 
       {detailRow && (
         <ContributorDetail row={detailRow} op={op} onClose={() => setDetail(null)}
@@ -107,7 +167,105 @@ function OperatorPledges({ op }: { op: OperatorState }) {
         <PaymentForm op={op} payment={editPayment.payment ?? null} contributorId={editPayment.contributorId}
           onClose={() => setEditPayment(null)} />
       )}
+      {quick && <QuickForm op={op} action={quick} onClose={() => setQuick(null)} />}
+      {queue && <RemindQueue rows={owing} op={op} onClose={() => setQueue(false)} />}
     </div>
+  );
+}
+
+/** The largest balances, each with a WhatsApp reminder, beside a preview of the message. */
+function Chase({ rows, op, sectionRef, onOpen, onPay, onSeeAll }: {
+  rows: PledgeRow[]; op: OperatorState; sectionRef: React.RefObject<HTMLElement | null>;
+  onOpen: (id: string) => void; onPay: (id: string) => void; onSeeAll: () => void;
+}) {
+  const { t, lang } = useStore();
+  const top = rows.slice(0, 5);
+  const [picked, setPicked] = useState<string | null>(null);
+  const preview = top.find((r) => r.id === picked) ?? top[0]!;
+  const sub = (r: PledgeRow) => [r.phone && maskPhone(r.phone), r.group_name].filter(Boolean).join(' · ');
+  return (
+    <div className="chase-row">
+      <section className="card chase" aria-labelledby="h-chase" ref={sectionRef}>
+        <div className="card-head baseline">
+          <h2 id="h-chase" className="sec-title">{t('pledges.chase')}</h2>
+          <span className="head-note">{t('pledges.largest_first')}</span>
+        </div>
+        <ul className="chase-list">
+          {top.map((r) => (
+            <li key={r.id} className={`chase-item ${r.id === preview.id ? 'picked' : ''}`}>
+              <Avatar name={r.name} />
+              <button type="button" className="chase-who" onClick={() => (narrow() ? onOpen(r.id) : setPicked(r.id))}
+                aria-label={narrow() ? r.name : t('pledges.preview_for', { name: r.name })}>
+                <span className="chase-name">{r.name}</span>
+                <span className="chase-line2 num on-narrow-inline">
+                  <strong>{money(r.balance)}</strong> <span className={`tone-${STATUS_PILL[r.status]}`}>· {t(`pstatus.${r.status}`)}</span>
+                </span>
+                {sub(r) && <span className="chase-sub">{sub(r)}</span>}
+              </button>
+              <span className="chase-amt on-wide-flex">
+                <span className="num strong">{money(r.balance)}</span>
+                <span className="num small muted">{t('pledges.of_x_pledged', { n: grouped(r.pledged) })}</span>
+              </span>
+              <span className="on-wide-inline chase-pill"><Pill tone={STATUS_PILL[r.status]}>{t(`pstatus.${r.status}`)}</Pill></span>
+              <span className="chase-btns">
+                <Button small icon="whatsapp" className="on-wide-inline-flex"
+                  onClick={() => { setPicked(r.id); openWhatsApp(balanceMessage(r, op, lang), r.phone); }}>{t('pledges.remind')}</Button>
+                <IconButton icon="whatsapp" solid label={t('pledges.remind_on_wa', { name: r.name })} className="on-narrow-inline-flex big"
+                  onClick={() => openWhatsApp(balanceMessage(r, op, lang), r.phone)} />
+                <IconButton icon="wallet" label={t('pledges.pay_from', { name: r.name })} className="big-narrow" onClick={() => onPay(r.id)} />
+              </span>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="more-link as-button on-wide-inline-flex" onClick={onSeeAll}>
+          {t('pledges.see_every_unpaid')}<Icon name="chevron" size={14} stroke={2} />
+        </button>
+        <p className="foot-note on-narrow-block">{t('pledges.wa_note_short')}</p>
+      </section>
+
+      <aside className="card-navy preview on-wide-flex" aria-labelledby="h-preview">
+        <Kicker id="h-preview">{t('pledges.preview')}</Kicker>
+        <div className="preview-to">
+          <Avatar name={preview.name} />
+          <span className="preview-who">
+            <span className="preview-name">{t('pledges.to', { name: preview.name })}</span>
+            <span className="preview-sub">{preview.phone ? t('pledges.on_wa', { phone: maskPhone(preview.phone) }) : t('pledges.no_phone')}</span>
+          </span>
+        </div>
+        <div className="bubble">{balanceMessage(preview, op, lang)}</div>
+        <Button variant="gold" caps icon="whatsapp" onClick={() => openWhatsApp(balanceMessage(preview, op, lang), preview.phone)}>
+          {t('pledges.open_wa')}
+        </Button>
+        <p className="preview-note">{t('pledges.wa_note')}</p>
+      </aside>
+    </div>
+  );
+}
+
+/** Every unpaid pledge in one list, reminded one at a time. */
+function RemindQueue({ rows, op, onClose }: { rows: PledgeRow[]; op: OperatorState; onClose: () => void }) {
+  const { t, lang } = useStore();
+  const [sent, setSent] = useState<Set<string>>(new Set());
+  return (
+    <Sheet title={t('pledges.remind_all')} onClose={onClose}>
+      <p className="muted">{t('pledges.remind_all_intro', { n: rows.length })}</p>
+      <ul className="queue">
+        {rows.map((r) => (
+          <li key={r.id}>
+            <Avatar name={r.name} size={36} />
+            <span className="queue-text">
+              <span className="strong">{r.name}</span>
+              <span className="small muted num">{money(r.balance)}{r.phone ? ` · ${maskPhone(r.phone)}` : ` · ${t('pledges.no_phone')}`}</span>
+            </span>
+            {sent.has(r.id) && <Pill tone="green" small>{t('pledges.opened')}</Pill>}
+            <IconButton icon="whatsapp" solid={!sent.has(r.id)} label={t('pledges.remind_on_wa', { name: r.name })} onClick={() => {
+              openWhatsApp(balanceMessage(r, op, lang), r.phone);
+              setSent((s) => new Set(s).add(r.id));
+            }} />
+          </li>
+        ))}
+      </ul>
+    </Sheet>
   );
 }
 
@@ -119,85 +277,138 @@ export function groupsOf(contributors: Contributor[]): string[] {
   return [...set].sort((a, b) => a.localeCompare(b));
 }
 
-function ContributorList({ rows, onOpen }: { rows: PledgeRow[]; onOpen: (id: string) => void }) {
-  const { t } = useStore();
+function ContributorList({ rows, onOpen, onPay, op }:
+  { rows: PledgeRow[]; onOpen: (id: string) => void; onPay: (id: string) => void; op: OperatorState }) {
+  const { t, lang } = useStore();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [sort, setSort] = useState<SortKey>('balance');
 
   const count = (s: StatusFilter) => rows.filter((r) => matchStatus(r.status, s)).length;
+  const needle = q.trim().toLowerCase();
+  const digits = needle.replace(/\D/g, '');
   const list = rows
     .filter((r) => matchStatus(r.status, status))
-    .filter((r) => !q.trim() || r.name.toLowerCase().includes(q.trim().toLowerCase()))
+    .filter((r) => !needle || r.name.toLowerCase().includes(needle) || (digits.length >= 3 && r.phone.includes(digits.replace(/^0/, ''))))
     .sort((a, b) => {
       if (sort === 'balance') return b.balance - a.balance || a.name.localeCompare(b.name);
       if (sort === 'pledged') return b.pledged - a.pledged || a.name.localeCompare(b.name);
       if (sort === 'received') return b.received - a.received || a.name.localeCompare(b.name);
       if (sort === 'recent') return b.created_at.localeCompare(a.created_at);
+      if (sort === 'last_paid') return lastPaid(b).localeCompare(lastPaid(a)) || a.name.localeCompare(b.name);
       return a.name.localeCompare(b.name);
     });
-  const top = useRef<HTMLUListElement>(null);
+  const top = useRef<HTMLDivElement>(null);
   const paged = usePaged(list, `${q}|${status}|${sort}`, top);
+  const sum = (k: 'pledged' | 'received' | 'balance') => list.reduce((a, r) => a + r[k], 0);
 
   return (
-    <section className="stack">
-      <div className="toolbar">
-        <label className="search">
-          <Icon name="search" />
-          <input type="search" placeholder={t('pledges.search_ph')} aria-label={t('common.search')} value={q}
-            onChange={(e) => setQ(e.target.value)} />
-        </label>
-        <label className="select-inline">
+    <>
+      <div className="filters" ref={top}>
+        <SearchBox value={q} onChange={setQ} placeholder={t('pledges.search_ph')} label={t('common.search')} />
+        <Chips<StatusFilter> label={t('xl.status')} value={status} onChange={setStatus} options={([
+          { value: 'all', label: t('common.all') },
+          { value: 'not_paid', label: t('pstatus.not_paid'), count: count('not_paid') },
+          { value: 'partly', label: t('pstatus.partly'), count: count('partly') },
+          { value: 'paid', label: t('pstatus.paid'), count: count('paid') },
+          { value: 'overpaid', label: t('pstatus.overpaid'), count: count('overpaid') },
+          { value: 'no_pledge', label: t('pstatus.no_pledge'), count: count('no_pledge') },
+        ] as { value: StatusFilter; label: string; count?: number }[])
+          .filter((o) => ALWAYS_SHOWN.includes(o.value) || o.value === status || (o.count ?? 0) > 0)} />
+        <label className="sort">
           <span>{t('pledges.sort')}</span>
           <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
             <option value="balance">{t('pledges.sort_balance')}</option>
             <option value="pledged">{t('pledges.sort_pledged')}</option>
             <option value="received">{t('pledges.sort_received')}</option>
             <option value="name">{t('pledges.sort_name')}</option>
+            <option value="last_paid">{t('pledges.sort_last_paid')}</option>
             <option value="recent">{t('pledges.sort_recent')}</option>
           </select>
         </label>
       </div>
-      <Chips<StatusFilter> label={t('common.all')} value={status} onChange={setStatus} options={([
-        { value: 'all', label: t('common.all'), count: rows.length },
-        { value: 'not_paid', label: t('pstatus.not_paid'), count: count('not_paid') },
-        { value: 'partly', label: t('pstatus.partly'), count: count('partly') },
-        { value: 'paid', label: t('pstatus.paid'), count: count('paid') },
-        { value: 'overpaid', label: t('pstatus.overpaid'), count: count('overpaid') },
-        { value: 'no_pledge', label: t('pstatus.no_pledge'), count: count('no_pledge') },
-      ] as { value: StatusFilter; label: string; count: number }[])
-        .filter((o) => ALWAYS_SHOWN.includes(o.value) || o.value === status || o.count > 0)} />
 
       {rows.length === 0 && <Empty>{t('pledges.empty')}</Empty>}
       {rows.length > 0 && list.length === 0 && <Empty>{t('pledges.no_match')}</Empty>}
-      <ul className="row-list tight" ref={top}>
-        {paged.items.map((r) => {
-          const sub = [r.group_name, r.side === 'bride' && t('side.bride')].filter(Boolean).join(' · ');
-          return (
-            <li key={r.id}>
-              <button type="button" className="row-card card tight" onClick={() => onOpen(r.id)}>
-                <div className="row-between">
-                  <span className="row-title">{r.name}{sub && <span className="row-sub"> · {sub}</span>}</span>
+
+      {list.length > 0 && (
+        <>
+          <div className="tscroll on-wide-block">
+            <table className="t t-pledges">
+              <thead>
+                <tr>
+                  <th scope="col">{t('pledges.contributor')}</th>
+                  <th scope="col" className="r">{t('pledges.pledged')}</th>
+                  <th scope="col" className="r">{t('pledges.paid')}</th>
+                  <th scope="col" className="r">{t('pledges.balance')}</th>
+                  <th scope="col">{t('xl.status')}</th>
+                  <th scope="col">{t('xl.last_payment')}</th>
+                  <th scope="col" className="r"><span className="sr">{t('common.actions')}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {paged.items.map((r) => {
+                  const last = lastPaid(r);
+                  return (
+                    <tr key={r.id}>
+                      <th scope="row">
+                        <button type="button" className="cell-btn" onClick={() => onOpen(r.id)}>
+                          <span className="cell-title">{r.name}</span>
+                          <span className="cell-sub">{[r.phone && maskPhone(r.phone), r.group_name].filter(Boolean).join(' · ')}</span>
+                        </button>
+                      </th>
+                      <td className="r num">{grouped(r.pledged)}</td>
+                      <td className="r num">{grouped(r.received)}</td>
+                      <td className="r num strong">{grouped(r.status === 'overpaid' ? r.received - r.pledged : r.balance)}</td>
+                      <td><Pill tone={STATUS_PILL[r.status]}>{t(`pstatus.${r.status}`)}</Pill></td>
+                      <td className="muted">{last ? shortDate(last, lang) : t('pledges.never')}</td>
+                      <td className="r">
+                        <span className="row-btns">
+                          {r.balance > 0 ? (
+                            <>
+                              <IconButton icon="whatsapp" label={t('pledges.remind_on_wa', { name: r.name })}
+                                onClick={() => openWhatsApp(balanceMessage(r, op, lang), r.phone)} />
+                              <IconButton icon="wallet" label={t('pledges.pay_from', { name: r.name })} onClick={() => onPay(r.id)} />
+                            </>
+                          ) : r.received > 0 ? (
+                            <IconButton icon="whatsapp" label={t('pledges.thank', { name: r.name })}
+                              onClick={() => openWhatsApp(balanceMessage(r, op, lang), r.phone)} />
+                          ) : null}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">{status === 'all' && !needle ? t('pledges.all_pledges') : t('pledges.shown_total', { n: list.length })}</th>
+                  <td className="r num strong">{grouped(sum('pledged'))}</td>
+                  <td className="r num strong">{grouped(sum('received'))}</td>
+                  <td className={`r num strong ${sum('balance') > 0 ? 'neg' : ''}`}>{grouped(sum('balance'))}</td>
+                  <td /><td /><td />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <ul className="rows on-narrow-block">
+            {paged.items.map((r) => (
+              <li key={r.id}>
+                <button type="button" className="row" onClick={() => onOpen(r.id)}>
+                  <span className="row-text">
+                    <span className="row-title">{r.name}</span>
+                    <span className="row-sub num">{t('pledges.paid_of', { paid: grouped(r.received), pledged: grouped(r.pledged) })}</span>
+                  </span>
                   <Pill tone={STATUS_PILL[r.status]}>{t(`pstatus.${r.status}`)}</Pill>
-                </div>
-                <div className="amounts">
-                  <div><span className="lbl">{t('pledges.pledged')}</span><span>{money(r.pledged)}</span></div>
-                  <div><span className="lbl">{t('pledges.received')}</span><span>{money(r.received)}</span></div>
-                  <div>
-                    <span className="lbl">{r.status === 'overpaid' ? t('pledges.extra') : t('pledges.balance')}</span>
-                    <span className={r.balance > 0 ? 'strong' : 'muted'}>
-                      {money(r.status === 'overpaid' ? r.received - r.pledged : r.balance)}
-                    </span>
-                  </div>
-                </div>
-                {r.pledged > 0 && <Bar value={pct(r.received, r.pledged)} color="var(--bar-received)" />}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <Pager {...paged} />
-    </section>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <Pager {...paged} note={list.length > 0 ? t('common.amounts_tzs') : undefined} />
+    </>
   );
 }
 
@@ -223,20 +434,19 @@ function PaymentList({ op, rows, onOpen }: { op: OperatorState; rows: PledgeRow[
   const list = op.payments.filter((p) =>
     (!from || p.paid_on >= from) && (!to || p.paid_on <= to) && (!method || p.method === method) &&
     (!by || p.recorded_by === by) &&
-    (!q.trim() || (names.get(p.contributor_id) ?? '').toLowerCase().includes(q.trim().toLowerCase())));
+    (!q.trim() || (names.get(p.contributor_id) ?? '').toLowerCase().includes(q.trim().toLowerCase())))
+    .sort((a, b) => b.paid_on.localeCompare(a.paid_on) || b.created_at.localeCompare(a.created_at));
   const total = list.reduce((a, p) => a + p.amount, 0);
   const filtered = Boolean(from || to || method || by || q);
-  const top = useRef<HTMLUListElement>(null);
+  const top = useRef<HTMLDivElement>(null);
   const paged = usePaged(list, `${from}|${to}|${method}|${by}|${q}`, top);
 
   return (
-    <section className="stack">
-      <div className="filter-grid">
-        <label className="search span-2">
-          <Icon name="search" />
-          <input type="search" placeholder={t('pledges.search_ph')} aria-label={t('common.search')} value={q}
-            onChange={(e) => setQ(e.target.value)} />
-        </label>
+    <>
+      <div className="filter-grid" ref={top}>
+        <div className="span-all">
+          <SearchBox value={q} onChange={setQ} placeholder={t('pledges.search_name_ph')} label={t('common.search')} />
+        </div>
         <Field label={t('common.from')}>{(id) => <input id={id} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />}</Field>
         <Field label={t('common.to')}>{(id) => <input id={id} type="date" value={to} onChange={(e) => setTo(e.target.value)} />}</Field>
         <Field label={t('common.method')}>{(id) =>
@@ -252,30 +462,68 @@ function PaymentList({ op, rows, onOpen }: { op: OperatorState; rows: PledgeRow[
           </select>}
         </Field>
       </div>
-      <div className="row-between total-line">
-        <strong>{t('pledges.payments_total', { n: list.length, amount: money(total) })}</strong>
+      <div className="total-line">
+        <strong className="num">{t('pledges.payments_total', { n: list.length, amount: money(total) })}</strong>
         {filtered && <Button variant="light" small onClick={() => { setFrom(''); setTo(''); setMethod(''); setBy(''); setQ(''); }}>{t('common.clear')}</Button>}
       </div>
       {op.payments.length === 0 && <Empty>{t('pledges.no_payments')}</Empty>}
       {op.payments.length > 0 && list.length === 0 && <Empty>{t('pledges.no_match')}</Empty>}
-      <ul className="row-list tight" ref={top}>
-        {paged.items.map((p) => (
-          <li key={p.id}>
-            <button type="button" className="row-card card tight" onClick={() => onOpen(p)}>
-              <div className="row-between">
-                <span className="row-title">{names.get(p.contributor_id) ?? '?'}</span>
-                <strong>{money(p.amount)}</strong>
-              </div>
-              <span className="row-sub">
-                {[shortDate(p.paid_on, lang), t(`method.${p.method}`), p.reference,
-                  p.recorded_by && t('common.by', { name: opNames.get(p.recorded_by) ?? '?' })].filter(Boolean).join(' · ')}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <Pager {...paged} />
-    </section>
+      {list.length > 0 && (
+        <>
+          <div className="tscroll on-wide-block">
+            <table className="t">
+              <thead>
+                <tr>
+                  <th scope="col">{t('common.date')}</th>
+                  <th scope="col">{t('pledges.contributor')}</th>
+                  <th scope="col">{t('common.method')}</th>
+                  <th scope="col">{t('pledges.reference')}</th>
+                  <th scope="col">{t('common.recorded_by')}</th>
+                  <th scope="col" className="r">{t('common.amount')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paged.items.map((p) => (
+                  <tr key={p.id}>
+                    <td className="nowrap">{shortDate(p.paid_on, lang)}</td>
+                    <th scope="row">
+                      <button type="button" className="cell-btn" onClick={() => onOpen(p)}>
+                        <span className="cell-title">{names.get(p.contributor_id) ?? '?'}</span>
+                        {p.note && <span className="cell-sub">{p.note}</span>}
+                      </button>
+                    </th>
+                    <td>{t(`method.${p.method}`)}</td>
+                    <td className="muted">{p.reference}</td>
+                    <td className="muted">{p.recorded_by ? opNames.get(p.recorded_by) ?? '?' : ''}</td>
+                    <td className="r num strong">{grouped(p.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr><th scope="row" colSpan={5}>{t('xl.total')}</th><td className="r num strong">{grouped(total)}</td></tr>
+              </tfoot>
+            </table>
+          </div>
+          <ul className="rows on-narrow-block">
+            {paged.items.map((p) => (
+              <li key={p.id}>
+                <button type="button" className="row" onClick={() => onOpen(p)}>
+                  <span className="row-text">
+                    <span className="row-title">{names.get(p.contributor_id) ?? '?'}</span>
+                    <span className="row-sub">
+                      {[shortDate(p.paid_on, lang), t(`method.${p.method}`), p.reference,
+                        p.recorded_by && t('common.by', { name: opNames.get(p.recorded_by) ?? '?' })].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                  <span className="row-amt num">{grouped(p.amount)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <Pager {...paged} note={list.length > 0 ? t('common.amounts_tzs') : undefined} />
+    </>
   );
 }
 
@@ -314,7 +562,7 @@ function ContributorDetail({ row, op, onClose, onEdit, onPay, onEditPayment }: {
             <span className="strong">{money(row.status === 'overpaid' ? row.received - row.pledged : row.balance)}</span>
           </div>
         </div>
-        {row.pledged > 0 && <Bar value={pct(row.received, row.pledged)} color="var(--bar-received)" thick />}
+        {row.pledged > 0 && <Bar value={pct(row.received, row.pledged)} color="var(--received)" size={10} />}
         {row.note && <p className="muted">{row.note}</p>}
         <div className="actions">
           <Button icon="plus" variant="gold" onClick={onPay}>{t('pledges.add_payment')}</Button>

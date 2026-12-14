@@ -1,5 +1,6 @@
 import type { Lang } from './i18n';
 import type { Contributor, Payment } from './types';
+import type { Tone } from '../components/ui';
 
 export const TZ = 'Africa/Dar_es_Salaam';
 const locale = (lang: Lang) => (lang === 'sw' ? 'sw-TZ' : 'en-GB');
@@ -54,6 +55,47 @@ export function longDate(dateISO: string, lang: Lang): string {
   return d.toLocaleDateString(locale(lang), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
+/** "TZS 6.9M", "TZS 391K": for tiles where the full figure is too wide. */
+export function shortMoney(n: number): string {
+  const a = Math.abs(n);
+  const sign = n < 0 ? '-' : '';
+  if (a >= 1e6) return `TZS ${sign}${(a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '')}M`;
+  if (a >= 1e4) return `TZS ${sign}${Math.round(a / 1e3)}K`;
+  return 'TZS ' + sign + grouped(a);
+}
+
+/** Dates read "Sat 6 Feb 2027" in the design, without the comma some browsers put after the weekday. */
+const noComma = (s: string) => s.replace(/,/g, '');
+
+/** "Sat 6 Feb 2027" (or without the year). */
+export function dayDate(dateISO: string, lang: Lang, year = true): string {
+  const d = new Date(dateISO.length === 10 ? dateISO + 'T12:00:00Z' : dateISO);
+  return noComma(d.toLocaleDateString(locale(lang), {
+    weekday: 'short', day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}),
+    timeZone: dateISO.length === 10 ? 'UTC' : TZ,
+  }));
+}
+
+/** "13 Dec". */
+export function dayMonth(dateISO: string, lang: Lang): string {
+  const d = new Date(dateISO.length === 10 ? dateISO + 'T12:00:00Z' : dateISO);
+  return d.toLocaleDateString(locale(lang), { day: 'numeric', month: 'short', timeZone: dateISO.length === 10 ? 'UTC' : TZ });
+}
+
+/** Today in Tanzania, written out: "Monday 14 December 2026". */
+export function todayLong(lang: Lang, year = true): string {
+  const d = new Date(todayISO() + 'T12:00:00Z');
+  return noComma(d.toLocaleDateString(locale(lang), {
+    weekday: 'long', day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC',
+  }));
+}
+
+/** A phone number with the middle hidden: "0754 ••• 218". */
+export function maskPhone(p: string): string {
+  if (/^255\d{9}$/.test(p)) return `0${p.slice(3, 6)} ••• ${p.slice(9)}`;
+  return p ? `+${p.slice(0, 4)} ••• ${p.slice(-3)}` : '';
+}
+
 export function shortDate(dateISO: string, lang: Lang): string {
   const d = new Date(dateISO.length === 10 ? dateISO + 'T12:00:00Z' : dateISO);
   return d.toLocaleDateString(locale(lang), {
@@ -62,9 +104,9 @@ export function shortDate(dateISO: string, lang: Lang): string {
 }
 
 /** A notice time, always in Tanzanian time since that is where events happen. */
-export function eventDateTime(iso: string, lang: Lang): string {
+export function eventDateTime(iso: string, lang: Lang, weekday: 'long' | 'short' = 'long'): string {
   const d = new Date(iso);
-  const date = d.toLocaleDateString(locale(lang), { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });
+  const date = noComma(d.toLocaleDateString(locale(lang), { weekday, day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ }));
   const time = d.toLocaleTimeString(lang === 'sw' ? 'sw-TZ' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: TZ });
   return `${date} · ${time}`;
 }
@@ -133,11 +175,11 @@ export function buildPledgeRows(contributors: Contributor[], payments: Payment[]
   });
 }
 
-export const STATUS_PILL: Record<PledgeStatus, string> = {
-  paid: 'pill-blue',
-  overpaid: 'pill-blue',
-  partly: 'pill-gold',
-  not_paid: 'pill-grey',
-  no_pledge: 'pill-green',
-  empty: 'pill-grey',
+export const STATUS_PILL: Record<PledgeStatus, Tone> = {
+  paid: 'green',
+  overpaid: 'green',
+  partly: 'amber',
+  not_paid: 'red',
+  no_pledge: 'blue',
+  empty: 'grey',
 };

@@ -6,22 +6,31 @@ import { ExpenseForm } from '../pages/Budget';
 import { ContributorForm, groupsOf, PaymentForm } from '../pages/Pledges';
 import { Icon, type IconName } from './ui';
 
-type Action = 'pledge' | 'payment' | 'expense';
+export type QuickAction = 'pledge' | 'payment' | 'expense';
 
-const ACTIONS: { action: Action; icon: IconName; label: TKey }[] = [
+export const QUICK: { action: QuickAction; icon: IconName; label: TKey }[] = [
+  { action: 'payment', icon: 'wallet', label: 'pledges.add_payment' },
   { action: 'pledge', icon: 'pledges', label: 'quick.new_pledge' },
-  { action: 'payment', icon: 'plus', label: 'pledges.add_payment' },
-  { action: 'expense', icon: 'budget', label: 'budget.add_expense' },
+  { action: 'expense', icon: 'receipt', label: 'budget.add_expense' },
 ];
 
+/** The form for one of the three common entries, the same one each page uses. */
+export function QuickForm({ op, action, onClose }: { op: OperatorState; action: QuickAction; onClose: () => void }) {
+  if (action === 'pledge') {
+    return <ContributorForm contributor={null} groups={groupsOf(op.contributors)} onClose={onClose} onCreated={() => {}} />;
+  }
+  if (action === 'payment') return <PaymentForm op={op} payment={null} onClose={onClose} />;
+  return <ExpenseForm categories={op.categories} expense={null} onClose={onClose} />;
+}
+
 /**
- * A floating button on every page, for unlocked phones only. It opens a short
- * menu of the three most common entries, each using the same form as its page.
+ * The gold round button on phones, for unlocked phones only. It opens a short
+ * menu of the three most common entries. Wide screens have these as page buttons.
  */
 export function QuickActions({ op }: { op: OperatorState }) {
   const { t } = useStore();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<Action | null>(null);
+  const [form, setForm] = useState<QuickAction | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -30,8 +39,7 @@ export function QuickActions({ op }: { op: OperatorState }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const pick = (a: Action) => { setOpen(false); setForm(a); };
-  const close = () => setForm(null);
+  const items = [...QUICK].reverse();
 
   return (
     <>
@@ -39,9 +47,10 @@ export function QuickActions({ op }: { op: OperatorState }) {
       <div className={`fab-wrap ${open ? 'open' : ''}`}>
         {open && (
           <ul className="fab-menu" id="quick-menu">
-            {ACTIONS.map((x, i) => (
-              <li key={x.action} style={{ animationDelay: `${(ACTIONS.length - 1 - i) * 40}ms` }}>
-                <button type="button" className="fab-item" onClick={() => pick(x.action)} autoFocus={i === ACTIONS.length - 1}>
+            {items.map((x, i) => (
+              <li key={x.action} style={{ animationDelay: `${(items.length - 1 - i) * 40}ms` }}>
+                <button type="button" className="fab-item" onClick={() => { setOpen(false); setForm(x.action); }}
+                  autoFocus={i === items.length - 1}>
                   <span>{t(x.label)}</span>
                   <span className="fab-item-icon"><Icon name={x.icon} /></span>
                 </button>
@@ -52,15 +61,10 @@ export function QuickActions({ op }: { op: OperatorState }) {
         <button type="button" className="fab" aria-expanded={open} aria-controls="quick-menu"
           aria-label={open ? t('common.close') : t('quick.open')} title={open ? t('common.close') : t('quick.open')}
           onClick={() => setOpen((v) => !v)}>
-          <Icon name="plus" size={26} />
+          <Icon name="plus" size={26} stroke={2} />
         </button>
       </div>
-
-      {form === 'pledge' && (
-        <ContributorForm contributor={null} groups={groupsOf(op.contributors)} onClose={close} onCreated={() => {}} />
-      )}
-      {form === 'payment' && <PaymentForm op={op} payment={null} onClose={close} />}
-      {form === 'expense' && <ExpenseForm categories={op.categories} expense={null} onClose={close} />}
+      {form && <QuickForm op={op} action={form} onClose={() => setForm(null)} />}
     </>
   );
 }

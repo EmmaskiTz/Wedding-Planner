@@ -4,223 +4,187 @@ import { useStore } from '../lib/store';
 
 // ---------------------------------------------------------------- icons
 
+// Paths from the design where it has them; the rest keep the same 24px, round-cap style.
 const paths: Record<string, ReactNode> = {
-  home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
-  checklist: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M3.5 6l1.2 1.2L6.5 5M3.5 12l1.2 1.2L6.5 11M3.5 18l1.2 1.2L6.5 17" /></>,
-  budget: <><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M16 14.5h2" /></>,
-  pledges: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
-  guests: <><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0" /><circle cx="17" cy="9" r="2.5" /><path d="M16 14.6a5 5 0 0 1 5 5.4" /></>,
+  home: <path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-9z" />,
+  pledges: <path d="M12 20s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7.4 4.5 4.5 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" />,
+  budget: <><circle cx="12" cy="12" r="9" /><path d="M12 3v9h9" /></>,
+  checklist: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5" /></>,
+  guests: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8" /></>,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>,
+  wallet: <><path d="M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7z" /><path d="M3 7l3-3h11v3" /><circle cx="16.5" cy="13.5" r="1.2" /></>,
+  receipt: <><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" /><path d="M9 8h6M9 12h6" /></>,
+  whatsapp: <path d="M21 12a8.5 8.5 0 0 1-12.4 7.6L3 21l1.5-5.2A8.5 8.5 0 1 1 21 12z" />,
+  download: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
+  search: <><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></>,
+  check: <path d="M5 12.5l4.5 4.5L19 7" />,
+  chevron: <path d="M9 6l6 6-6 6" />,
+  'chevron-down': <path d="M6 9l6 6 6-6" />,
+  warning: <><path d="M12 3l10 18H2L12 3z" /><path d="M12 10v5M12 18v.01" /></>,
+  edit: <path d="M4 20h4L19 9l-4-4L4 16v4z" />,
+  signout: <><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4" /><path d="M10 16l-4-4 4-4M6 12h10" /></>,
+  plus: <path d="M12 5v14M5 12h14" />,
   lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
   unlock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 7.5-2" /></>,
-  plus: <path d="M12 5v14M5 12h14" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
-  edit: <><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></>,
   trash: <><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 7l1 13h10l1-13M9 7V4h6v3" /></>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></>,
   pin: <><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>,
   star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />,
-  search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></>,
-  check: <path d="M5 12l5 5L20 7" />,
-  chevron: <path d="M9 6l6 6-6 6" />,
   offline: <><path d="M2 8.8a15 15 0 0 1 4.2-2.6M10 5.1A15 15 0 0 1 22 8.8M5 12.6a10 10 0 0 1 3.6-2.1M13.6 10a10 10 0 0 1 5.4 2.6M8.5 16.4a5 5 0 0 1 5.6-1.1" /><circle cx="12" cy="20" r="1" /><path d="M3 3l18 18" /></>,
-  whatsapp: <path d="M20 11.6a8.2 8.2 0 0 1-12.1 7.2L3.5 20l1.2-4.3A8.2 8.2 0 1 1 20 11.6zM9 8.2c.2-.4.4-.4.7-.4h.5c.2 0 .4 0 .5.4l.7 1.7c.1.2.1.4 0 .5l-.4.6c-.1.2-.2.3 0 .6a6 6 0 0 0 2.8 2.4c.3.1.4.1.6-.1l.6-.7c.2-.2.3-.2.5-.1l1.7.8c.2.1.4.2.4.3 0 .5-.1 1.2-.6 1.6-.5.4-1.2.6-2 .4a8.8 8.8 0 0 1-5.3-4.4c-.6-1-.8-2.4-.2-3.6z" />,
-  share: <><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" /></>,
   restore: <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></>,
-  list: <path d="M4 6h16M4 12h16M4 18h10" />,
   'ios-share': <><path d="M12 3v12M8 7l4-4 4 4" /><path d="M7 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-1" /></>,
   phone: <><rect x="7" y="2.5" width="10" height="19" rx="2.2" /><path d="M11 18.5h2" /></>,
-  download: <><path d="M12 4v11M7 10.5l5 5 5-5" /><path d="M4 19h16" /></>,
 };
 
-export function Icon({ name, size = 18 }: { name: keyof typeof paths; size?: number }) {
+export type IconName = keyof typeof paths;
+
+export function Icon({ name, size = 18, stroke = 1.8 }: { name: IconName; size?: number; stroke?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke}
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="icon">
       {paths[name]}
     </svg>
   );
 }
 
-export type IconName = keyof typeof paths;
-
-// ---------------------------------------------------------------- ornaments (from the design)
-
-// Fixed positions so the sparkles never jump between renders: [left %, size px, delay s, duration s].
-const sparkles: [number, number, number, number][] = [
-  [6, 3, 0, 19], [14, 2, 7, 23], [23, 4, 3, 21], [31, 2, 12, 26], [39, 3, 5, 20],
-  [47, 2, 15, 24], [55, 4, 1, 22], [63, 2, 9, 27], [71, 3, 4, 19], [79, 2, 13, 25],
-  [87, 4, 6, 21], [94, 2, 10, 23], [18, 3, 17, 28], [68, 3, 18, 24],
-];
-
-// [top %, size px, delay s, duration s, colour]
-const petals: [number, number, number, number, 'blush' | 'ivory' | 'gold'][] = [
-  // Delays are spread across each petal's own cycle so they never bunch on one side.
-  [4, 12, 0, 11, 'blush'], [18, 10, 7, 13, 'ivory'], [32, 13, 2.6, 12, 'blush'], [10, 9, 10.8, 14, 'gold'],
-  [46, 11, 1.1, 10, 'blush'], [24, 10, 5.7, 13, 'ivory'], [56, 12, 10.6, 12, 'gold'], [38, 9, 5, 15, 'blush'],
-  [14, 11, 7.3, 11, 'blush'],
-];
-// [left %, top %, delay s, wander s, blink s]
-const fireflies: [number, number, number, number, number][] = [
-  [8, 62, 0, 7, 3.1], [17, 34, 2, 9, 2.6], [27, 80, 1, 8, 3.8], [40, 70, 3, 10, 2.9], [63, 76, 0.5, 9, 3.4],
-  [74, 40, 2.5, 7.5, 2.7], [84, 66, 1.5, 8.5, 4.2], [92, 28, 3.5, 9.5, 3.0], [52, 88, 1, 7, 3.6], [33, 18, 4, 10.5, 2.8],
-];
-
-/** Petals blowing across the home hero card, with fireflies blinking among them. Sits behind the text. */
-export function HeroFx() {
-  return (
-    <div className="hero-fx" aria-hidden="true">
-      {petals.map(([top, size, delay, dur, tone], i) => (
-        <span key={`p${i}`} className="petal-path" style={{ top: `${top}%`, animationDelay: `-${delay}s`, animationDuration: `${dur}s` }}>
-          <span className={`petal petal-${tone}`} style={{ width: size, height: size * 1.35, animationDuration: `${dur / 3.5}s` }} />
-        </span>
-      ))}
-      {fireflies.map(([left, top, delay, wander, blink], i) => (
-        <span
-          key={`f${i}`}
-          className={`firefly ${i % 2 ? 'firefly-b' : ''}`}
-          style={{ left: `${left}%`, top: `${top}%`, animationDuration: `${wander}s, ${blink}s`, animationDelay: `-${delay}s, -${delay * 0.7}s` }}
-        />
-      ))}
-    </div>
-  );
-}
-
-/** Slow-moving glows and rising gold sparkles behind the app. Still when reduced motion is asked for. */
-export function Backdrop() {
-  return (
-    <div className="backdrop" aria-hidden="true">
-      <div className="glow glow-gold" />
-      <div className="glow glow-blue" />
-      <div className="glow glow-cream" />
-      {sparkles.map(([left, size, delay, dur], i) => (
-        <span
-          key={i}
-          className="sparkle"
-          style={{ left: `${left}%`, width: size, height: size, animationDelay: `-${delay}s`, animationDuration: `${dur}s` }}
-        />
-      ))}
-    </div>
-  );
-}
-
-export function Floral({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 420 420" aria-hidden="true" className={className}>
-      <g fill="#D8C29B">
-        <path d="M310 210 C 250 180 170 120 120 30 C 190 80 260 140 310 210 Z" />
-        <path d="M315 205 C 290 150 260 80 250 0 C 285 70 305 140 315 205 Z" />
-        <path d="M305 215 C 230 210 140 190 60 140 C 150 170 230 190 305 215 Z" />
-        <path d="M320 200 C 330 140 350 80 390 20 C 365 90 345 150 320 200 Z" />
-      </g>
-      <g fill="none" stroke="#B89B6E" strokeWidth="1">
-        <path d="M310 210 C 240 150 180 100 120 30" />
-        <path d="M315 205 C 290 130 265 70 250 0" />
-        <path d="M305 215 C 220 195 140 170 60 140" />
-      </g>
-      <g transform="translate(330 140)">
-        <path d="M0 0 L -93.5 -54 A108 108 0 0 1 36.9 -101.5 Z" fill="#E8D6B6" />
-        <g stroke="#C9AE84" strokeWidth="1.4">
-          <path d="M0 0L-93.5 -54M0 0L-82.7 -69.4M0 0L-69.4 -82.7M0 0L-54 -93.5M0 0L-36.9 -101.5M0 0L-18.8 -106.4M0 0L0 -108M0 0L18.8 -106.4M0 0L36.9 -101.5" />
-        </g>
-      </g>
-      <path d="M300 220 Q 200 230 120 300" fill="none" stroke="#7E948C" strokeWidth="2" />
-      <g fill="#9AAFA6">
-        <ellipse cx="262" cy="216" rx="10" ry="5" transform="rotate(-20 262 216)" />
-        <ellipse cx="262" cy="234" rx="10" ry="5" transform="rotate(20 262 234)" />
-        <ellipse cx="226" cy="227" rx="10" ry="5" transform="rotate(-25 226 227)" />
-        <ellipse cx="226" cy="246" rx="10" ry="5" transform="rotate(25 226 246)" />
-        <ellipse cx="192" cy="243" rx="10" ry="5" transform="rotate(-30 192 243)" />
-        <ellipse cx="192" cy="262" rx="10" ry="5" transform="rotate(30 192 262)" />
-        <ellipse cx="160" cy="263" rx="9" ry="5" transform="rotate(-35 160 263)" />
-        <ellipse cx="160" cy="282" rx="9" ry="5" transform="rotate(35 160 282)" />
-      </g>
-      <g transform="translate(330 235)">
-        <circle r="42" fill="#F1E8D8" />
-        <path d="M0 -8 a8 8 0 1 1 -8 8 a19 19 0 1 1 19 -19 a29 29 0 1 1 -29 29" fill="none" stroke="#D3C3A6" strokeWidth="2" />
-      </g>
-      <g transform="translate(262 262)">
-        <circle r="32" fill="#3B5C88" />
-        <path d="M0 -6 a6 6 0 1 1 -6 6 a14 14 0 1 1 14 -14 a22 22 0 1 1 -22 22" fill="none" stroke="#27466F" strokeWidth="2" />
-      </g>
-      <g transform="translate(362 312)">
-        <circle r="30" fill="#6E87A8" />
-        <g stroke="#4F6A8E" strokeWidth="2">
-          <path d="M0 0L30 0M0 0L26 15M0 0L15 26M0 0L0 30M0 0L-15 26M0 0L-26 15M0 0L-30 0M0 0L-26 -15M0 0L-15 -26M0 0L0 -30M0 0L15 -26M0 0L26 -15" />
-        </g>
-        <circle r="9" fill="#4F6A8E" />
-      </g>
-      <g transform="translate(300 305)">
-        <circle r="17" fill="#EDE3D2" />
-        <path d="M0 -3 a3 3 0 1 1 -3 3 a8 8 0 1 1 8 -8" fill="none" stroke="#D3C3A6" strokeWidth="1.5" />
-      </g>
-    </svg>
-  );
-}
-
-export function Divider() {
-  return (
-    <svg width="200" height="14" viewBox="0 0 220 14" aria-hidden="true" className="divider">
-      <path d="M0 7H96M124 7H220" stroke="#B8945A" strokeWidth="1" />
-      <path d="M110 0L117 7L110 14L103 7Z" fill="#B8945A" />
-      <circle cx="92" cy="7" r="2" fill="#B8945A" />
-      <circle cx="128" cy="7" r="2" fill="#B8945A" />
-    </svg>
-  );
-}
-
 // ---------------------------------------------------------------- layout pieces
 
+/** Eyebrow, page title and the page's main buttons, on the night sky. */
+export function PageHead({ eyebrow, title, children }: { eyebrow: ReactNode; title: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="phead">
+      <div className="phead-text">
+        <p className="eyebrow">{eyebrow}</p>
+        <h1 className="h1">{title}</h1>
+      </div>
+      {children && <div className="phead-actions">{children}</div>}
+    </div>
+  );
+}
+
 export function Card({ children, className = '', as: As = 'section', ...rest }:
-  { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article' | 'form' } & Record<string, unknown>) {
+  { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article' | 'form' | 'aside' } & Record<string, unknown>) {
   return <As className={`card ${className}`} {...rest}>{children}</As>;
 }
 
-export function Kicker({ children }: { children: ReactNode }) {
-  return <p className="kicker">{children}</p>;
+/** The small gold capitals that name a card. */
+export function Kicker({ children, as: As = 'h2', id }: { children: ReactNode; as?: 'h2' | 'h3' | 'p'; id?: string }) {
+  return <As className="kicker" id={id}>{children}</As>;
 }
 
-export function Bar({ value, color, thick }: { value: number; color?: string; thick?: boolean }) {
+/** A link in gold text with a small chevron, such as "Open budget ›". */
+export function MoreLink({ href, children }: { href: string; children: ReactNode }) {
+  return <a className="more-link" href={href}>{children}<Icon name="chevron" size={14} stroke={2} /></a>;
+}
+
+export function Bar({ value, color, size = 8, min }: { value: number; color?: string; size?: number; min?: number }) {
+  const w = Math.max(0, Math.min(100, value));
   return (
-    <div className={`bar ${thick ? 'bar-thick' : ''}`} aria-hidden="true">
-      <div style={{ width: `${Math.max(0, Math.min(100, value))}%`, background: color }} />
+    <div className="bar" style={{ height: size }} aria-hidden="true">
+      {w > 0 && <div style={{ width: `${w}%`, minWidth: min ?? size, background: color }} />}
     </div>
   );
 }
 
-export function Stat({ label, value, sub, dark }: { label: string; value: ReactNode; sub?: ReactNode; dark?: boolean }) {
+/** A big number with its label above and a note under it. */
+export function Stat({ label, value, unit, note, tone }:
+  { label: ReactNode; value: ReactNode; unit?: ReactNode; note?: ReactNode; tone?: 'danger' | 'good' | 'amber' }) {
   return (
-    <div className={`stat ${dark ? 'stat-dark' : 'card'}`}>
-      <span className="stat-label">{label}</span>
-      <span className="stat-value">{value}{sub && <span className="stat-sub"> {sub}</span>}</span>
+    <div className={`stat ${tone ? `stat-${tone}` : ''}`}>
+      <span className="stat-l">{label}</span>
+      <span className="stat-v num">{value}{unit && <span className="stat-u"> {unit}</span>}</span>
+      {note && <span className="stat-n">{note}</span>}
     </div>
   );
 }
 
-export function Pill({ children, tone }: { children: ReactNode; tone: string }) {
-  return <span className={`pill ${tone}`}>{children}</span>;
+export type Tone = 'red' | 'amber' | 'green' | 'blue' | 'tan' | 'grey';
+
+/** A status chip, in one of the design's text and background pairs. */
+export function Pill({ children, tone, small }: { children: ReactNode; tone: Tone; small?: boolean }) {
+  return <span className={`pill pill-${tone} ${small ? 'pill-sm' : ''}`}>{children}</span>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="empty">{children}</p>;
 }
 
-export function Button({ children, icon, variant = 'primary', small, ...rest }:
-  { children?: ReactNode; icon?: IconName; variant?: 'primary' | 'ghost' | 'light' | 'danger' | 'gold'; small?: boolean }
+/** Initials in a round chip. */
+export function Avatar({ name, tone = 'blue', size }: { name: string; tone?: 'blue' | 'tan'; size?: number }) {
+  const letters = name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
+  return (
+    <span className={`avatar avatar-${tone}`} style={size ? { width: size, height: size } : undefined} aria-hidden="true">
+      {letters || '?'}
+    </span>
+  );
+}
+
+/** Swatches that name the colours of a bar. */
+export function Legend({ items }: { items: { color: string; label: ReactNode; border?: boolean }[] }) {
+  return (
+    <div className="legend">
+      {items.map((x, i) => (
+        <span key={i}><i style={{ background: x.color }} className={x.border ? 'with-border' : ''} />{x.label}</span>
+      ))}
+    </div>
+  );
+}
+
+export type ButtonVariant = 'primary' | 'gold' | 'outline' | 'light' | 'ghost' | 'danger';
+
+/**
+ * primary: ink pill. gold: the main action. outline: gold outline on the night sky.
+ * light: ivory field pill on cards. ghost: text only. danger: red text on ivory.
+ * `caps` uses the Cinzel capitals of the page buttons.
+ */
+export function Button({ children, icon, variant = 'primary', small, caps, block, className = '', ...rest }:
+  { children?: ReactNode; icon?: IconName; variant?: ButtonVariant; small?: boolean; caps?: boolean; block?: boolean }
   & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type="button" className={`btn btn-${variant} ${small ? 'btn-small' : ''}`} {...rest}>
+    <button type="button" {...rest}
+      className={`btn btn-${variant} ${small ? 'btn-small' : ''} ${caps ? 'btn-caps' : ''} ${block ? 'btn-block' : ''} ${className}`}>
       {icon && <Icon name={icon} />}
       {children}
     </button>
   );
 }
 
-export function IconButton({ icon, label, ...rest }: { icon: IconName; label: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+/** A round icon-only button. `solid` is the ink version. */
+export function IconButton({ icon, label, solid, plain, ...rest }:
+  { icon: IconName; label: string; solid?: boolean; plain?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type="button" className="icon-btn" aria-label={label} title={label} {...rest}>
+    <button type="button" aria-label={label} title={label} {...rest}
+      className={`icon-btn ${solid ? 'icon-btn-solid' : ''} ${plain ? 'icon-btn-plain' : ''} ${rest.className ?? ''}`}>
       <Icon name={icon} />
     </button>
+  );
+}
+
+/** An on/off switch, drawn from a checkbox. */
+/** The gold round add button on phones, for a page with one thing to add. */
+export function Fab({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <div className="fab-wrap">
+      <button type="button" className="fab" aria-label={label} title={label} onClick={onClick}>
+        <Icon name="plus" size={26} stroke={2} />
+      </button>
+    </div>
+  );
+}
+
+export function Switch({ id, checked, onChange }: { id?: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return <input id={id} className="sw" type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />;
+}
+
+export function SearchBox({ value, onChange, placeholder, label }:
+  { value: string; onChange: (v: string) => void; placeholder: string; label: string }) {
+  return (
+    <label className="search">
+      <span className="sr">{label}</span>
+      <Icon name="search" />
+      <input type="search" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
   );
 }
 
@@ -245,24 +209,26 @@ export function AmountInput({ id, value, onChange, required, autoFocus }:
   );
 }
 
-export function Chips<V extends string>({ options, value, onChange, label }:
-  { options: { value: V; label: string; count?: number }[]; value: V; onChange: (v: V) => void; label: string }) {
+/** Filter pills: the chosen one is ink. A count shows after the label. */
+export function Chips<V extends string>({ options, value, onChange, label, fill }:
+  { options: { value: V; label: string; count?: number }[]; value: V; onChange: (v: V) => void; label: string; fill?: boolean }) {
   return (
-    <div className="chips" role="radiogroup" aria-label={label}>
+    <div className={`chips ${fill ? 'chips-fill' : ''}`} role="radiogroup" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={value === o.value}
           className={`chip ${value === o.value ? 'chip-on' : ''}`} onClick={() => onChange(o.value)}>
-          {o.label}{typeof o.count === 'number' && <span className="chip-count">{o.count}</span>}
+          {o.label}{typeof o.count === 'number' && <span className="chip-count num">{o.count}</span>}
         </button>
       ))}
     </div>
   );
 }
 
-export function Segmented<V extends string>({ options, value, onChange, label }:
-  { options: { value: V; label: string }[]; value: V; onChange: (v: V) => void; label: string }) {
+/** Two or three choices in one pill; `dark` sits on the night sky. */
+export function Segmented<V extends string>({ options, value, onChange, label, dark, fill }:
+  { options: { value: V; label: string }[]; value: V; onChange: (v: V) => void; label: string; dark?: boolean; fill?: boolean }) {
   return (
-    <div className="segmented" role="tablist" aria-label={label}>
+    <div className={`segmented ${dark ? 'segmented-dark' : ''} ${fill ? 'segmented-fill' : ''}`} role="tablist" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" role="tab" aria-selected={value === o.value}
           className={value === o.value ? 'on' : ''} onClick={() => onChange(o.value)}>
@@ -294,7 +260,7 @@ export function Sheet({ title, onClose, children, footer }:
       <div className="sheet-inner">
         <header className="sheet-head">
           <h2>{title}</h2>
-          <IconButton icon="close" label="Close" onClick={() => closeRef.current()} />
+          <IconButton icon="close" label="Close" plain onClick={() => closeRef.current()} />
         </header>
         <div className="sheet-body">{children}</div>
         {footer && <footer className="sheet-foot">{footer}</footer>}

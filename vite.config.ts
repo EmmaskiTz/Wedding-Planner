@@ -7,13 +7,13 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['paper.jpg', 'icon.svg'],
+      includeAssets: ['icon.svg'],
       manifest: {
         name: 'Wedding Planner',
         short_name: 'Harusi',
         description: 'Pledges, budget and notices for the wedding committee and family.',
-        theme_color: '#13233F',
-        background_color: '#13233F',
+        theme_color: '#121A33',
+        background_color: '#121A33',
         display: 'standalone',
         start_url: '/',
         icons: [
