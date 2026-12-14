@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { api } from '../lib/api';
-import { shortDate } from '../lib/format';
+import { dayMonth } from '../lib/format';
 import { useStore } from '../lib/store';
 import type { Task } from '../lib/types';
 import { DaysBadge } from './shared';
-import { Icon, IconButton } from './ui';
+import { IconButton, Pill } from './ui';
 
 /**
  * The checklist with any tick just tapped already applied, and the tap
@@ -40,35 +40,27 @@ export function byDoneAt(a: Task, b: Task): number {
 }
 
 /**
- * One checklist line: a tick operators can tap, the label, and for an open
- * task the days to its due date (or the day it was done, when asked).
+ * One checklist line: a tick operators can tap, the label, and under it the
+ * days to its due date or the day it was done. Viewers see the tick greyed.
  */
-export function TaskRow({ task, onToggle, onEdit, showDoneDate }: {
-  task: Task; onToggle?: (task: Task) => void; onEdit?: (task: Task) => void; showDoneDate?: boolean;
+export function TaskRow({ task, onToggle, onEdit, phase }: {
+  task: Task; onToggle?: (task: Task) => void; onEdit?: (task: Task) => void; phase?: string;
 }) {
   const { t, lang } = useStore();
-  const body = (
-    <>
-      <span className="tick" role={onToggle ? undefined : 'img'} aria-label={onToggle ? undefined : task.done ? 'done' : 'open'}>
-        {task.done && <Icon name="check" size={13} />}
-      </span>
-      <span className="task-text">
-        <span className="task-label">{task.label}</span>
-        {!task.done && task.due_date && <DaysBadge date={task.due_date} />}
-        {task.done && showDoneDate && task.done_at && (
-          <span className="task-sub">{t('tasks.done_on', { date: shortDate(task.done_at, lang) })}</span>
-        )}
-      </span>
-    </>
-  );
+  const id = useId();
+  const sub = task.done
+    ? task.done_at ? <span className="task-sub">{t('tasks.done_on', { date: dayMonth(task.done_at, lang) })}</span> : null
+    : task.due_date ? <DaysBadge date={task.due_date} /> : null;
   return (
-    <li className={task.done ? 'task done' : 'task'}>
-      {onToggle ? (
-        <button type="button" className="task-toggle" aria-pressed={task.done} onClick={() => onToggle(task)}>{body}</button>
-      ) : (
-        <div className="task-toggle">{body}</div>
-      )}
-      {onEdit && <IconButton icon="edit" label={t('tasks.edit')} onClick={() => onEdit(task)} />}
+    <li className={`task ${task.done ? 'done' : ''} ${phase ? 'task-row' : ''}`}>
+      <input id={id} type="checkbox" className="cb" checked={task.done} disabled={!onToggle}
+        onChange={() => onToggle?.(task)} />
+      <div className="task-text">
+        <label htmlFor={id} className="task-label">{task.label}</label>
+        {sub && !phase && <span className="task-meta">{sub}</span>}
+      </div>
+      {phase && <Pill tone="tan">{phase}</Pill>}
+      {onEdit && <IconButton icon="edit" label={t('tasks.edit')} plain className="task-edit" onClick={() => onEdit(task)} />}
     </li>
   );
 }

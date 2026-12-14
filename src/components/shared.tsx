@@ -3,14 +3,32 @@ import { api } from '../lib/api';
 import { promptInstall, snoozeInstall, useInstall, type InstallMode } from '../lib/install';
 import { daysUntil, eatDay, eatLocalToISO, eventDateTime, isoToEatLocal, money, pct, signedMoney } from '../lib/format';
 import { useStore } from '../lib/store';
-import type { Notice, PublicState } from '../lib/types';
+import type { Category, Notice, PublicState } from '../lib/types';
 import { noticeMessage, openWhatsApp } from '../lib/whatsapp';
-import { Bar, Button, Card, Field, FormSheet, Icon, IconButton, Kicker, useConfirm } from './ui';
+import { Bar, Button, Card, Field, FormSheet, Icon, IconButton, Kicker, MoreLink, useConfirm, type ButtonVariant } from './ui';
 
 export function budgetTotals(s: PublicState) {
   const planned = s.categories.reduce((a, c) => a + c.planned, 0);
   const spent = s.categories.reduce((a, c) => a + c.spent, 0);
   return { planned, spent };
+}
+
+/** Categories with spending but nothing planned. */
+export function unbudgeted(categories: Category[]): Category[] {
+  return categories.filter((c) => c.planned <= 0 && c.spent > 0);
+}
+
+/**
+ * What must come in each week to collect every pledge by the deadline (or the
+ * wedding day when there is no deadline ahead). Null when there is no date ahead.
+ */
+export function pace(s: PublicState): { perWeek: number; days: number; date: string } | null {
+  const dl = daysUntil(s.settings.deadline_date);
+  const wd = daysUntil(s.settings.wedding_date);
+  const date = dl !== null && dl > 0 ? s.settings.deadline_date! : wd !== null && wd > 0 ? s.settings.wedding_date! : null;
+  if (!date) return null;
+  const days = daysUntil(date)!;
+  return { perWeek: s.totals.outstanding / Math.max(1, days / 7), days, date };
 }
 
 /** Budget vs pledged vs received vs spent: the money picture in one card. */
@@ -22,36 +40,37 @@ export function PoolPanel({ s }: { s: PublicState }) {
   const gap = planned - pledged;
   const cash = received - spent;
   const rows = [
-    { label: t('pool.planned'), value: planned, color: 'var(--bar-planned)' },
-    { label: t('pool.pledged'), value: pledged, color: 'var(--bar-pledged)' },
-    { label: t('pool.received'), value: received, color: 'var(--bar-received)' },
-    { label: t('pool.spent'), value: spent, color: 'var(--bar-spent)' },
+    { label: t('pool.planned'), value: planned, color: 'var(--budget-bar)' },
+    { label: t('pool.pledged'), value: pledged, color: 'var(--pledged)', share: planned ? t('pool.pct_of_budget', { n: pct(pledged, planned) }) : '' },
+    { label: t('pool.received'), value: received, color: 'var(--received)', share: planned ? `${pct(received, planned)}%` : '' },
+    { label: t('pool.spent'), value: spent, color: 'var(--gold-bar)', share: planned ? `${pct(spent, planned)}%` : '' },
   ];
   return (
-    <Card className="pool">
-      <Kicker>{t('pool.title')}</Kicker>
+    <Card className="pool card-raised">
+      <div className="card-head">
+        <Kicker>{t('pool.title')}</Kicker>
+        <MoreLink href="#/budget">{t('pool.open_budget')}</MoreLink>
+      </div>
       <div className="pool-bars">
         {rows.map((r) => (
           <div key={r.label} className="pool-row">
-            <div className="row-between">
-              <span>{r.label}</span>
-              <strong>{money(r.value)}</strong>
+            <div className="pool-line">
+              <span>{r.label}{r.share && <span className="pool-share"> · {r.share}</span>}</span>
+              <strong className="num">{money(r.value)}</strong>
             </div>
-            <Bar value={(r.value / max) * 100} color={r.color} thick />
+            <Bar value={(r.value / max) * 100} color={r.color} />
           </div>
         ))}
       </div>
-      <dl className="kv-grid">
-        <div><dt>{t('pool.pledges_cover')}</dt><dd>{planned ? `${pct(pledged, planned)}%` : '--'}</dd></div>
-        <div><dt>{t('pool.cash_covers')}</dt><dd>{planned ? `${pct(received, planned)}%` : '--'}</dd></div>
-        <div><dt>{t('pool.to_collect')}</dt><dd>{money(outstanding)}</dd></div>
+      <dl className="kv">
         <div>
           <dt>{gap > 0 ? t('pool.shortfall') : t('pool.surplus')}</dt>
-          <dd className={gap > 0 ? 'neg' : 'pos'}>{money(Math.abs(gap))}</dd>
+          <dd className={`num ${gap > 0 ? 'neg' : ''}`}>{money(Math.abs(gap))}</dd>
         </div>
-        <div className="span-all">
+        <div><dt>{t('pool.to_collect')}</dt><dd className="num">{money(outstanding)}</dd></div>
+        <div>
           <dt>{t('pool.cash_on_hand')}</dt>
-          <dd className={cash < 0 ? 'neg' : ''}>{signedMoney(cash)}</dd>
+          <dd className={`num ${cash < 0 ? 'neg' : ''}`}>{signedMoney(cash)}</dd>
         </div>
       </dl>
     </Card>
@@ -62,26 +81,27 @@ export function PoolPanel({ s }: { s: PublicState }) {
  * Downloads an Excel file for operators. The spreadsheet code is large, so it
  * loads on the first tap (and is cached for offline use after that).
  */
-export function ExportButton({ kind, label, variant = 'light', small }: {
-  kind: 'full' | 'pledges'; label: string; variant?: 'primary' | 'light' | 'gold' | 'ghost'; small?: boolean;
+export function ExportButton({ kind, label, variant = 'light', small, caps, block, className }: {
+  kind: 'full' | 'pledges'; label: string; variant?: ButtonVariant; small?: boolean; caps?: boolean; block?: boolean; className?: string;
 }) {
   const { op, lang, t, toast } = useStore();
   const [busy, setBusy] = useState(false);
   if (!op) return null;
   return (
-    <Button icon="download" variant={variant} small={small} disabled={busy} aria-busy={busy} onClick={async () => {
-      setBusy(true);
-      try {
-        const { downloadWorkbook } = await import('../lib/excel');
-        await downloadWorkbook(op, lang, kind);
-        toast(t('xl.done'));
-      } catch (e) {
-        console.error(e);
-        toast(t('xl.failed'), 'error');
-      } finally {
-        setBusy(false);
-      }
-    }}>{busy ? t('xl.preparing') : label}</Button>
+    <Button icon="download" variant={variant} small={small} caps={caps} block={block} className={className}
+      disabled={busy} aria-busy={busy} onClick={async () => {
+        setBusy(true);
+        try {
+          const { downloadWorkbook } = await import('../lib/excel');
+          await downloadWorkbook(op, lang, kind);
+          toast(t('xl.done'));
+        } catch (e) {
+          console.error(e);
+          toast(t('xl.failed'), 'error');
+        } finally {
+          setBusy(false);
+        }
+      }}>{busy ? t('xl.preparing') : label}</Button>
   );
 }
 
@@ -129,8 +149,6 @@ export function InstallBanner() {
   );
 }
 
-// ---------------------------------------------------------------- notices
-
 // ---------------------------------------------------------------- paging
 
 export const PAGE_SIZE = 10;
@@ -165,25 +183,33 @@ export function usePaged<T>(all: T[], resetKey: string, top?: RefObject<HTMLElem
   };
 }
 
-/** Previous and Next under a paged list, with which ones are showing. Hidden when it all fits on one page. */
-export function Pager<T>({ page, pages, total, setPage }: Paged<T>) {
+/** "Amounts in TZS" on the left, Previous, the page and Next on the right. */
+export function Pager<T>({ page, pages, total, setPage, note }: Paged<T> & { note?: string }) {
   const { t } = useStore();
-  if (pages <= 1) return null;
-  const from = (page - 1) * PAGE_SIZE + 1;
-  const to = Math.min(page * PAGE_SIZE, total);
+  if (pages <= 1 && !note) return null;
   return (
     <nav className="pager" aria-label={t('pager.label')}>
-      <Button variant="light" small disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ {t('pager.prev')}</Button>
-      <span className="pager-info" aria-live="polite">
-        {t('pager.range', { from, to, n: total })}
-        <span className="pager-page">{t('pager.page', { page, pages })}</span>
-      </span>
-      <Button variant="light" small disabled={page >= pages} onClick={() => setPage(page + 1)}>{t('pager.next')} ›</Button>
+      <span className="pager-note">{note}</span>
+      {pages > 1 && (
+        <span className="pager-ctl">
+          <Button variant="light" small disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('pager.prev')}</Button>
+          <span className="pager-info num" aria-live="polite" title={t('pager.range', {
+            from: (page - 1) * PAGE_SIZE + 1, to: Math.min(page * PAGE_SIZE, total), n: total,
+          })}>{t('pager.page', { page, pages })}</span>
+          <Button variant="light" small disabled={page >= pages} onClick={() => setPage(page + 1)}>{t('pager.next')}</Button>
+        </span>
+      )}
     </nav>
   );
 }
 
 // ---------------------------------------------------------------- days counter
+
+/** "In 5 days", "Tomorrow", "Today" or "2 days overdue" for a date. */
+export function daysText(t: ReturnType<typeof useStore>['t'], d: number): string {
+  return d > 1 ? t('due.in', { n: d }) : d === 1 ? t('due.tomorrow') : d === 0 ? t('due.today')
+    : d === -1 ? t('due.overdue_one') : t('due.overdue', { n: -d });
+}
 
 /**
  * "5 days left", "Tomorrow", "Today" or "2 days overdue" for a pending item's
@@ -216,54 +242,75 @@ export function pickFeatured(notices: Notice[]): { featured: Notice | null; rest
   return { featured, rest: open.filter((n) => n !== featured), done };
 }
 
-export function NoticeCard({ n, featured, onEdit }: { n: Notice; featured?: boolean; onEdit?: () => void }) {
+function noticeMeta(n: Notice, lang: 'sw' | 'en') {
+  return [n.starts_at && eventDateTime(n.starts_at, lang, 'short'), n.place].filter(Boolean).join(' · ');
+}
+
+/** The featured notice, large, inside the navy Next up card. */
+export function FeaturedNotice({ n, onEdit }: { n: Notice; onEdit?: () => void }) {
   const { t, lang, data, op, run } = useStore();
   const [busy, setBusy] = useState(false);
-  const toggleDone = async () => {
-    setBusy(true);
-    await run((tok) => api.save(tok, 'notice', { id: n.id, done: !n.done }), n.done ? 'notice.marked_open' : 'notice.marked_done');
-    setBusy(false);
-  };
+  const meta = noticeMeta(n, lang);
   return (
-    <article className={`${featured ? 'notice notice-featured' : 'notice card'} ${n.done ? 'notice-done' : ''}`}>
-      <div className="notice-top">
-        {featured ? <Kicker>{t('home.next_up')}</Kicker> : n.pinned && !n.done ? <span className="pinned"><Icon name="star" size={13} /> {t('home.pinned')}</span> : <span />}
-        <div className="notice-actions">
-          {!n.done && <IconButton icon="whatsapp" label={t('common.share')} onClick={() => data && openWhatsApp(noticeMessage(n, data, lang))} />}
-          {onEdit && <IconButton icon="edit" label={t('notice.edit')} onClick={onEdit} />}
-        </div>
+    <article className="notice-featured">
+      <div className="notice-title-row">
+        <h3>{n.title}</h3>
+        {n.starts_at && <DaysBadge date={eatDay(n.starts_at)} onDark />}
       </div>
-      <h3>{n.title}</h3>
-      {(n.starts_at || n.place) && (
-        <div className="notice-meta">
-          {n.starts_at && <span><Icon name="calendar" size={16} />{eventDateTime(n.starts_at, lang)}</span>}
-          {n.place && <span><Icon name="pin" size={16} />{n.place}</span>}
-          {n.starts_at && !n.done && <DaysBadge date={eatDay(n.starts_at)} onDark={featured} />}
-        </div>
+      {meta && (
+        <p className="notice-meta">
+          {n.starts_at && <Icon name="calendar" size={15} />}
+          <span>{meta}</span>
+        </p>
       )}
       {n.body && <p className="notice-body">{n.body}</p>}
-      {op && (
-        <button type="button" className={`notice-done-btn ${n.done ? 'is-done' : ''}`} aria-pressed={Boolean(n.done)}
-          disabled={busy} onClick={toggleDone}>
-          <span className="tick">{n.done && <Icon name="check" size={13} />}</span>
-          {n.done ? t('notice.mark_open') : t('notice.mark_done')}
-        </button>
-      )}
+      <div className="notice-actions">
+        {op && (
+          <Button variant="outline" small icon="check" disabled={busy} onClick={async () => {
+            setBusy(true);
+            await run((tok) => api.save(tok, 'notice', { id: n.id, done: true }), 'notice.marked_done');
+            setBusy(false);
+          }}>{t('notice.mark_done')}</Button>
+        )}
+        <span className="grow" />
+        <IconButton icon="whatsapp" label={t('common.share')} plain onClick={() => data && openWhatsApp(noticeMessage(n, data, lang))} />
+        {onEdit && <IconButton icon="edit" label={t('notice.edit')} plain onClick={onEdit} />}
+      </div>
     </article>
   );
 }
 
-/** Notices marked done, folded away under the pending ones. */
-export function DoneNotices({ list, onEdit }: { list: Notice[]; onEdit?: (n: Notice) => void }) {
-  const { t } = useStore();
-  if (list.length === 0) return null;
+/** A notice as one line under the featured one: open ones show the days, done ones a Done chip. */
+export function NoticeLine({ n, onEdit }: { n: Notice; onEdit?: () => void }) {
+  const { t, lang, op, run } = useStore();
+  const [busy, setBusy] = useState(false);
+  const meta = noticeMeta(n, lang);
+  const body = (
+    <>
+      <span className={`notice-dot ${n.done ? 'is-done' : ''}`} aria-hidden="true">
+        <Icon name={n.done ? 'check' : n.pinned ? 'star' : 'calendar'} size={16} stroke={n.done ? 2.2 : 1.8} />
+      </span>
+      <span className="notice-line-text">
+        <span className="notice-line-title">{n.title}</span>
+        {meta && <span className="notice-line-meta">{meta}</span>}
+      </span>
+    </>
+  );
   return (
-    <details className="done-fold">
-      <summary><Icon name="chevron" size={16} />{t('notice.done_list', { n: list.length })}</summary>
-      <div className="stack">
-        {list.map((n) => <NoticeCard key={n.id} n={n} onEdit={onEdit ? () => onEdit(n) : undefined} />)}
-      </div>
-    </details>
+    <li className="notice-line">
+      {onEdit
+        ? <button type="button" className="notice-line-main" onClick={onEdit} aria-label={`${t('notice.edit')}: ${n.title}`}>{body}</button>
+        : <div className="notice-line-main">{body}</div>}
+      {n.done ? (
+        op ? (
+          <button type="button" className="done-chip" disabled={busy} title={t('notice.mark_open')} onClick={async () => {
+            setBusy(true);
+            await run((tok) => api.save(tok, 'notice', { id: n.id, done: false }), 'notice.marked_open');
+            setBusy(false);
+          }}>{t('common.done')}</button>
+        ) : <span className="done-chip">{t('common.done')}</span>
+      ) : n.starts_at ? <DaysBadge date={eatDay(n.starts_at)} onDark /> : null}
+    </li>
   );
 }
 

@@ -1,79 +1,53 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ExportButton, InstallSteps } from '../components/shared';
-import { Button, Card, Empty, Field, FormSheet, IconButton, Kicker, Pill, Segmented } from '../components/ui';
+import {
+  Avatar, Button, Card, Empty, Field, FormSheet, Icon, IconButton, PageHead, Pill, Segmented, Switch,
+} from '../components/ui';
 import { api, AppError } from '../lib/api';
 import { promptInstall, useInstall } from '../lib/install';
 import { clockTime, displayPhone, money } from '../lib/format';
 import { errorKey, type Lang, type TKey } from '../lib/i18n';
+import { setPrefs, usePrefs } from '../lib/prefs';
 import { useStore } from '../lib/store';
 import type { ActivityEntry, OperatorInfo, OperatorState, Role } from '../lib/types';
+import { openWhatsApp, summaryMessage } from '../lib/whatsapp';
 
-export function Settings() {
-  const { op, t, lock, isAdmin } = useStore();
-  if (!op) return null;
+const EVENT_FORM = 'event-form';
+
+export function Settings({ onUnlock }: { onUnlock: () => void }) {
+  const { op, t, isAdmin } = useStore();
   return (
     <div className="page">
-      <div className="two-col">
-        <Card>
-          <Kicker>{t(isAdmin ? 'access.admin' : 'access.operator')}</Kicker>
-          <p className="lead">{t('access.as', { name: op.me.name })}</p>
-          <p className="muted small">{displayPhone(op.me.phone)}</p>
-          <LanguagePicker />
-          <div className="actions">
-            <Button icon="lock" variant="light" onClick={() => void lock()}>{t('access.lock')}</Button>
-          </div>
-          {!isAdmin && <p className="muted small">{t('settings.operator_view')}</p>}
-        </Card>
+      <PageHead eyebrow={t('eyebrow.settings')} title={t('heading.settings')}>
+        {isAdmin && (
+          <button type="submit" form={EVENT_FORM} className="btn btn-gold btn-caps">
+            <Icon name="check" />{t('settings.save_changes')}
+          </button>
+        )}
+      </PageHead>
+      <div className="grid2 grid2-start">
+        {!op && <UnlockCard onUnlock={onUnlock} />}
+        {op && isAdmin && <EventForm op={op} />}
+        <LookCard />
+        {op && <AccessCard op={op} />}
+        {op && <ReportsCard />}
         <InstallCard />
+        {op && isAdmin && <Activity />}
       </div>
-      <Card>
-        <Kicker>{t('settings.reports')}</Kicker>
-        <p className="muted">{t('settings.reports_body')}</p>
-        <div className="actions">
-          <ExportButton kind="full" label={t('xl.full')} variant="primary" />
-        </div>
-      </Card>
-      {isAdmin && (
-        <>
-          <EventForm op={op} />
-          <Operators op={op} />
-          <Activity />
-        </>
-      )}
     </div>
   );
 }
 
-/** Install help that fits this phone, with the real Install button where the browser offers one. */
-function InstallCard() {
+function UnlockCard({ onUnlock }: { onUnlock: () => void }) {
   const { t } = useStore();
-  const { mode } = useInstall();
   return (
-    <Card>
-      <Kicker>{t('settings.install')}</Kicker>
-      {mode === 'installed' ? <p className="muted">{t('settings.installed')}</p> : (
-        <>
-          <p className="muted">{mode && mode !== 'prompt' ? <InstallSteps mode={mode} /> : t('settings.install_body')}</p>
-          {mode === 'prompt' && (
-            <div className="actions">
-              <Button variant="gold" icon="phone" onClick={() => void promptInstall()}>{t('install.button')}</Button>
-            </div>
-          )}
-        </>
-      )}
-      <p className="link-box">{window.location.origin}</p>
+    <Card className="card-raised" aria-labelledby="s-unlock">
+      <h2 id="s-unlock" className="sec-title">{t('access.title')}</h2>
+      <p className="muted">{t('settings.unlock_body')}</p>
+      <div className="actions">
+        <Button variant="primary" icon="unlock" onClick={onUnlock}>{t('access.unlock')}</Button>
+      </div>
     </Card>
-  );
-}
-
-function LanguagePicker() {
-  const { t, lang, setLang } = useStore();
-  return (
-    <div className="field">
-      <span className="lbl">{t('settings.language')}</span>
-      <Segmented<Lang> label={t('settings.language')} value={lang} onChange={setLang}
-        options={[{ value: 'sw', label: 'Kiswahili' }, { value: 'en', label: 'English' }]} />
-    </div>
   );
 }
 
@@ -89,21 +63,17 @@ function EventForm({ op }: { op: OperatorState }) {
   const dirty = couple !== s.couple_names || date !== (s.wedding_date ?? '') || deadline !== (s.deadline_date ?? '') || venue !== s.venue
     || bride !== Boolean(s.bride_side);
   return (
-    <Card as="form" className="form" onSubmit={async (e: React.FormEvent) => {
+    <Card as="form" id={EVENT_FORM} className="card-raised form" aria-labelledby="s-wed" onSubmit={async (e: React.FormEvent) => {
       e.preventDefault();
+      if (!dirty || busy) return;
       setBusy(true);
       await run((tok) => api.saveSettings(tok, { family_title: s.family_title, couple_names: couple, wedding_date: date, deadline_date: deadline, venue, bride_side: bride }), 'common.saved');
       setBusy(false);
     }}>
-      <h2 className="section-title dark">{t('settings.event')}</h2>
-      <div className="form-row">
-        <Field label={t('settings.couple_names')}>{(id) =>
-          <input id={id} value={couple} required maxLength={80} onChange={(e) => setCouple(e.target.value)} />}
-        </Field>
-        <Field label={t('settings.venue')}>{(id) =>
-          <input id={id} value={venue} maxLength={120} onChange={(e) => setVenue(e.target.value)} />}
-        </Field>
-      </div>
+      <h2 id="s-wed" className="sec-title">{t('settings.event')}</h2>
+      <Field label={t('settings.couple_names')}>{(id) =>
+        <input id={id} value={couple} required maxLength={80} onChange={(e) => setCouple(e.target.value)} />}
+      </Field>
       <div className="form-row">
         <Field label={t('settings.wedding_date')}>{(id) =>
           <input id={id} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}
@@ -113,44 +83,130 @@ function EventForm({ op }: { op: OperatorState }) {
         </Field>
       </div>
       <p className="hint">{t('settings.deadline_hint')}</p>
-      <label className="check">
-        <input type="checkbox" checked={bride} onChange={(e) => setBride(e.target.checked)} />
-        {t('settings.bride_side')}
-      </label>
-      <p className="hint">{t('settings.bride_side_hint')}</p>
-      <div className="actions">
+      <Field label={t('settings.venue')}>{(id) =>
+        <input id={id} value={venue} maxLength={120} placeholder={t('settings.venue_ph')} onChange={(e) => setVenue(e.target.value)} />}
+      </Field>
+      <div className="switch-row">
+        <span className="switch-text">
+          <label htmlFor="st-bride">{t('settings.bride_side')}</label>
+          <span>{t('settings.bride_side_hint')}</span>
+        </span>
+        <Switch id="st-bride" checked={bride} onChange={setBride} />
+      </div>
+      <div className="actions on-narrow-flex">
         <button type="submit" className="btn btn-primary" disabled={!dirty || busy}>{busy ? t('common.saving') : t('common.save')}</button>
       </div>
     </Card>
   );
 }
 
-function Operators({ op }: { op: OperatorState }) {
-  const { t } = useStore();
-  const [editing, setEditing] = useState<OperatorInfo | 'new' | null>(null);
+function LookCard() {
+  const { t, lang, setLang } = useStore();
+  const prefs = usePrefs();
   return (
-    <Card>
-      <div className="row-between wrap">
-        <h2 className="section-title dark">{t('settings.operators')}</h2>
-        <Button icon="plus" small onClick={() => setEditing('new')}>{t('settings.add_operator')}</Button>
+    <Card className="card-raised" aria-labelledby="s-look">
+      <h2 id="s-look" className="sec-title">{t('settings.look')}</h2>
+      <div className="field">
+        <span className="lbl" id="st-lang">{t('settings.language')}</span>
+        <Segmented<Lang> label={t('settings.language')} value={lang} onChange={setLang}
+          options={[{ value: 'sw', label: 'Kiswahili' }, { value: 'en', label: 'English' }]} />
       </div>
-      <ul className="mini-list">
-        {op.operators.map((o) => (
+      <div className="switch-row">
+        <span className="switch-text">
+          <label htmlFor="st-anim">{t('settings.animate')}</label>
+          <span>{t('settings.animate_hint')}</span>
+        </span>
+        <Switch id="st-anim" checked={prefs.animate} onChange={(v) => setPrefs({ animate: v })} />
+      </div>
+      <div className="switch-row">
+        <span className="switch-text">
+          <label htmlFor="st-lite">{t('settings.lite')}</label>
+          <span>{t('settings.lite_hint')}</span>
+        </span>
+        <Switch id="st-lite" checked={prefs.lite} onChange={(v) => setPrefs({ lite: v })} />
+      </div>
+      <div className="switch-row">
+        <img className="seal-sample" src="/img/seal-el.png" alt={t('settings.seal_alt')} />
+        <span className="switch-text">
+          <span className="switch-title">{t('settings.seal')}</span>
+          <span>{t('settings.seal_hint')}</span>
+        </span>
+      </div>
+    </Card>
+  );
+}
+
+function AccessCard({ op }: { op: OperatorState }) {
+  const { t, isAdmin } = useStore();
+  const [editing, setEditing] = useState<OperatorInfo | 'new' | null>(null);
+  const people = isAdmin ? op.operators : [{ id: op.me.id, name: op.me.name, phone: op.me.phone, role: op.me.role, active: true }];
+  return (
+    <Card className="card-raised" aria-labelledby="s-team">
+      <div className="card-head">
+        <h2 id="s-team" className="sec-title">{t('settings.access')}</h2>
+        {isAdmin && <Button small icon="plus" onClick={() => setEditing('new')}>{t('settings.add_operator')}</Button>}
+      </div>
+      <ul className="people">
+        {people.map((o) => (
           <li key={o.id}>
-            <div>
-              <strong>{o.name}{o.id === op.me.id && <span className="muted small"> ({t('settings.you')})</span>}</strong>
-              <span className="muted small">{o.phone && displayPhone(o.phone)}</span>
-              <span className="pill-row">
-                <Pill tone={o.role === 'admin' ? 'pill-blue' : 'pill-grey'}>{t(o.role === 'admin' ? 'access.admin' : 'access.operator')}</Pill>
-                {!o.active && <Pill tone="pill-red">{t('settings.inactive')}</Pill>}
-                {o.locked && <Pill tone="pill-gold">{t('settings.locked')}</Pill>}
+            <Avatar name={o.name} size={42} />
+            <span className="people-text">
+              <span className="strong">{o.name}</span>
+              <span className="small muted">
+                {[o.id === op.me.id && t('settings.you'), o.phone && displayPhone(o.phone)].filter(Boolean).join(' · ')}
               </span>
-            </div>
-            <IconButton icon="edit" label={t('settings.edit_operator')} onClick={() => setEditing(o)} />
+            </span>
+            <span className="pill-row">
+              <Pill tone={o.role === 'admin' ? 'tan' : 'blue'}>{t(o.role === 'admin' ? 'access.admin' : 'access.operator')}</Pill>
+              {o.active === false && <Pill tone="red">{t('settings.inactive')}</Pill>}
+              {o.locked && <Pill tone="amber">{t('settings.locked')}</Pill>}
+            </span>
+            {isAdmin && <IconButton icon="edit" plain label={t('settings.edit_operator')} onClick={() => setEditing(o)} />}
           </li>
         ))}
       </ul>
+      <ul className="roles">
+        <li><strong>{t('access.admin')}</strong> {t('settings.role_admin')}</li>
+        <li><strong>{t('access.operator')}</strong> {t('settings.role_operator')}</li>
+        <li><strong>{t('settings.viewer')}</strong> {t('settings.role_viewer')}</li>
+      </ul>
       {editing && <OperatorForm operator={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+    </Card>
+  );
+}
+
+function ReportsCard() {
+  const { t, lock, data, lang } = useStore();
+  return (
+    <Card className="card-raised" aria-labelledby="s-data">
+      <h2 id="s-data" className="sec-title">{t('settings.reports')}</h2>
+      <ExportButton kind="full" label={t('xl.full')} className="list-btn" />
+      <Button variant="light" icon="whatsapp" className="list-btn" onClick={() => data && openWhatsApp(summaryMessage(data, lang))}>
+        {t('home.share_summary')}
+      </Button>
+      <Button variant="danger" icon="signout" className="list-btn" onClick={() => void lock()}>{t('settings.lock_phone')}</Button>
+    </Card>
+  );
+}
+
+/** Install help that fits this phone, with the real Install button where the browser offers one. */
+function InstallCard() {
+  const { t } = useStore();
+  const { mode } = useInstall();
+  return (
+    <Card className="card-raised" aria-labelledby="s-install">
+      <h2 id="s-install" className="sec-title">{t('settings.install')}</h2>
+      {mode === 'installed' ? <p className="muted">{t('settings.installed')}</p> : (
+        <>
+          <p className="muted">{mode && mode !== 'prompt' ? <InstallSteps mode={mode} /> : t('settings.install_body')}</p>
+          {mode === 'prompt' && (
+            <div className="actions">
+              <Button variant="gold" icon="phone" onClick={() => void promptInstall()}>{t('install.button')}</Button>
+            </div>
+          )}
+        </>
+      )}
+      <p className="link-box">{window.location.origin}</p>
     </Card>
   );
 }
@@ -240,10 +296,10 @@ function Activity() {
   useEffect(() => { void load(); }, [load, data?.revision]);
 
   return (
-    <Card>
-      <h2 className="section-title dark">{t('settings.activity')}</h2>
+    <Card className="span-all" aria-labelledby="s-activity">
+      <h2 id="s-activity" className="sec-title">{t('settings.activity')}</h2>
       {items.length === 0 && !loading && <Empty>{t('settings.activity_empty')}</Empty>}
-      <ul className="mini-list activity">
+      <ul className="mini-list">
         {items.map((e) => (
           <li key={e.id}>
             <div>

@@ -1,110 +1,269 @@
 import { useMemo, useState } from 'react';
-import { budgetTotals, PoolPanel } from '../components/shared';
-import { AmountInput, Bar, Button, Card, Empty, Field, FormSheet, Kicker, useConfirm } from '../components/ui';
+import { QuickForm } from '../components/QuickActions';
+import { budgetTotals, unbudgeted } from '../components/shared';
+import { AmountInput, Bar, Button, Card, Empty, Fab, Field, FormSheet, Icon, Kicker, Legend, PageHead, Stat, useConfirm } from '../components/ui';
 import { api } from '../lib/api';
-import { groupDigits, money, parseAmount, pct, shortDate, signedMoney, todayISO } from '../lib/format';
+import { grouped, groupDigits, money, parseAmount, pct, shortDate, signedMoney, todayISO } from '../lib/format';
 import { useStore } from '../lib/store';
 import { METHODS, type Category, type Expense, type Method } from '../lib/types';
+
+type LineSort = 'planned' | 'used' | 'name';
+
+/** One decimal under 10%, whole numbers above. */
+function share(part: number, whole: number): string {
+  if (whole <= 0) return '0%';
+  const v = (part / whole) * 100;
+  return `${v > 0 && v < 10 ? v.toFixed(1).replace(/\.0$/, '') : Math.round(v)}%`;
+}
 
 export function Budget() {
   const { data, op, t, lang } = useStore();
   const [editCat, setEditCat] = useState<Category | 'new' | null>(null);
   const [editExp, setEditExp] = useState<{ expense?: Expense; categoryId?: string } | null>(null);
+  const [newExpense, setNewExpense] = useState(false);
   const [catFilter, setCatFilter] = useState('');
+  const [sort, setSort] = useState<LineSort>('planned');
   const opNames = useMemo(() => new Map((op?.operators ?? []).map((o) => [o.id, o.name])), [op]);
   if (!data) return null;
+
   const { planned, spent } = budgetTotals(data);
   const remaining = planned - spent;
-  const used = pct(spent, planned);
+  const { pledged, received } = data.totals;
+  const gap = planned - pledged;
+  const loose = unbudgeted(data.categories);
   const catNames = new Map(data.categories.map((c) => [c.id, c.name]));
-  const expenses = (op?.expenses ?? []).filter((e) => !catFilter || e.category_id === catFilter);
+  const expenses = [...(op?.expenses ?? [])]
+    .filter((e) => !catFilter || e.category_id === catFilter)
+    .sort((a, b) => b.spent_on.localeCompare(a.spent_on) || b.created_at.localeCompare(a.created_at));
+  const lines = [...data.categories].sort((a, b) => {
+    if (sort === 'used') return (b.planned ? b.spent / b.planned : b.spent ? Infinity : 0) - (a.planned ? a.spent / a.planned : a.spent ? Infinity : 0);
+    if (sort === 'name') return a.name.localeCompare(b.name);
+    return b.planned - a.planned || a.name.localeCompare(b.name);
+  });
+
+  // How the budget is funded: received, pledged but not yet in, and what nobody has pledged.
+  const base = Math.max(planned, pledged, 1);
+  const fund = [
+    { label: t('budget.fund_received'), value: Math.min(received, base), color: 'var(--received)' },
+    { label: t('budget.fund_pledged'), value: Math.max(0, pledged - received), color: 'var(--pledged)' },
+    { label: t('budget.fund_none'), value: Math.max(0, planned - pledged), color: 'var(--danger-border)' },
+  ];
+
+  const lineNote = (c: Category) => {
+    if (c.planned <= 0 && c.spent > 0) return <span className="cell-sub neg strong">{t('budget.no_line')}</span>;
+    if (c.planned > 0 && c.spent > c.planned) return <span className="cell-sub neg">{t('budget.over_by', { amount: money(c.spent - c.planned) })}</span>;
+    return null;
+  };
 
   return (
     <div className="page">
-      <div className="two-col">
-        <Card className="budget-summary">
-          <Kicker>{t('heading.budget')}</Kicker>
-          <Bar value={used} color={used > 100 ? 'var(--danger)' : 'var(--gold-deep)'} thick />
-          <div className="summary-3">
-            <div><span className="lbl">{t('budget.planned')}</span><strong>{money(planned)}</strong></div>
-            <div><span className="lbl">{t('budget.spent')}</span><strong>{money(spent)}</strong></div>
-            <div>
-              <span className="lbl">{remaining < 0 ? t('budget.over') : t('budget.remaining')}</span>
-              <strong className={remaining < 0 ? 'neg' : ''}>{signedMoney(remaining)}</strong>
-            </div>
-          </div>
-          {op && (
-            <div className="actions">
-              <Button icon="plus" variant="gold" onClick={() => setEditExp({})}>{t('budget.add_expense')}</Button>
-              <Button icon="plus" variant="light" onClick={() => setEditCat('new')}>{t('budget.add_category')}</Button>
-            </div>
-          )}
-          {!op && <p className="muted small">{t('budget.viewer_note')}</p>}
-        </Card>
-        <PoolPanel s={data} />
-      </div>
+      <PageHead eyebrow={t('eyebrow.budget')} title={t('heading.budget')}>
+        {op && <Button variant="gold" caps icon="receipt" onClick={() => setNewExpense(true)}>{t('budget.add_expense')}</Button>}
+        {op && <Button variant="outline" caps icon="plus" onClick={() => setEditCat('new')}>{t('budget.add_category')}</Button>}
+      </PageHead>
 
-      <section className="stack">
-        <h2 className="section-title">{t('budget.categories')}</h2>
-        <ul className="cat-grid">
-          {data.categories.map((c) => {
-            const p = pct(c.spent, c.planned);
-            const over = c.planned > 0 && c.spent > c.planned;
-            const inner = (
-              <>
-                <div className="row-between">
-                  <span className="row-title cinzel">{c.name}</span>
-                  <span className={over ? 'neg small strong' : 'muted small'}>{c.planned ? `${p}%` : ''}</span>
-                </div>
-                <Bar value={c.planned ? p : c.spent ? 100 : 0} color={over ? 'var(--danger)' : 'var(--gold-deep)'} />
-                <div className="amounts amounts-2">
-                  <div><span className="lbl">{t('budget.planned')}</span><span>{money(c.planned)}</span></div>
-                  <div><span className="lbl">{t('budget.spent')}</span><span>{money(c.spent)}</span></div>
-                </div>
-              </>
-            );
-            return (
-              <li key={c.id}>
-                {op
-                  ? <button type="button" className="row-card card" onClick={() => setEditCat(c)}>{inner}</button>
-                  : <div className="row-card card">{inner}</div>}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      <Card className="card-raised totals" aria-label={t('budget.totals')}>
+        <div className="stats on-wide-grid">
+          <Stat label={t('budget.planned')} value={money(planned)} note={t('budget.lines_n', { n: data.categories.length })} />
+          <Stat label={t('budget.spent')} value={money(spent)} note={t('budget.of_plan', { n: share(spent, planned) })} />
+          <Stat label={remaining < 0 ? t('budget.over') : t('budget.remaining')} value={signedMoney(remaining)}
+            tone={remaining < 0 ? 'danger' : undefined} note={t('budget.planned_minus_spent')} />
+          <Stat label={gap > 0 ? t('budget.not_covered') : t('pool.surplus')} value={money(Math.abs(gap))}
+            tone={gap > 0 ? 'danger' : undefined} note={t('budget.budget_minus_pledges')} />
+        </div>
+        <div className="on-narrow-block narrow-total">
+          <Stat label={t('budget.planned')} value={money(planned)} />
+          <dl className="kv kv-2">
+            <div><dt>{t('budget.spent')} · {share(spent, planned)}</dt><dd className="num">{money(spent)}</dd></div>
+            <div><dt>{remaining < 0 ? t('budget.over') : t('budget.remaining')}</dt><dd className={`num ${remaining < 0 ? 'neg' : ''}`}>{signedMoney(remaining)}</dd></div>
+          </dl>
+        </div>
+        <div className="funded">
+          <Kicker as="h2">{t('budget.funded')}</Kicker>
+          <div className="stackbar" aria-hidden="true">
+            {fund.filter((f) => f.value > 0).map((f) => <div key={f.label} style={{ width: `${(f.value / base) * 100}%`, background: f.color }} />)}
+          </div>
+          <Legend items={fund.map((f) => ({ color: f.color, label: `${f.label} ${share(f.value, base)}` }))} />
+        </div>
+        {!op && <p className="muted small">{t('budget.viewer_note')}</p>}
+      </Card>
+
+      {loose.map((c) => (
+        <div key={c.id} className="alert" role="alert">
+          <span className="alert-icon" aria-hidden="true"><Icon name="warning" stroke={2} /></span>
+          <div className="alert-text">
+            <span className="alert-title">{t('budget.no_line_title', { name: c.name, amount: money(c.spent) })}</span>
+            <span className="alert-body">{t('budget.no_line_body')}</span>
+          </div>
+          {op && <Button onClick={() => setEditCat(c)}>{t('budget.set_budget')}</Button>}
+        </div>
+      ))}
+
+      <Card aria-labelledby="h-cats">
+        <div className="card-head">
+          <h2 id="h-cats" className="sec-title">{t('budget.categories')}</h2>
+          {op && <Button variant="light" small icon="plus" className="on-narrow-inline-flex" onClick={() => setEditCat('new')}>{t('budget.add_category')}</Button>}
+          <label className="sort">
+            <span>{t('pledges.sort')}</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as LineSort)}>
+              <option value="planned">{t('budget.sort_planned')}</option>
+              <option value="used">{t('budget.sort_used')}</option>
+              <option value="name">{t('pledges.sort_name')}</option>
+            </select>
+          </label>
+        </div>
+        {lines.length === 0 ? <Empty>{t('budget.no_lines')}</Empty> : (
+          <>
+            <div className="tscroll on-wide-block">
+              <table className="t t-lines">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('budget.category')}</th>
+                    <th scope="col" className="r">{t('budget.planned')}</th>
+                    <th scope="col" className="r">{t('budget.spent')}</th>
+                    <th scope="col" className="r">{t('budget.remaining')}</th>
+                    <th scope="col">{t('budget.used')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((c) => {
+                    const over = c.spent > c.planned;
+                    const left = c.planned - c.spent;
+                    const p = pct(c.spent, c.planned);
+                    return (
+                      <tr key={c.id} className={c.planned <= 0 && c.spent > 0 ? 'row-warn' : ''}>
+                        <th scope="row">
+                          {op ? (
+                            <button type="button" className="cell-btn" onClick={() => setEditCat(c)}>
+                              <span className="cell-title">{c.name}</span>{lineNote(c)}
+                            </button>
+                          ) : <span className="cell-stack"><span className="cell-title">{c.name}</span>{lineNote(c)}</span>}
+                        </th>
+                        <td className="r num">{grouped(c.planned)}</td>
+                        <td className="r num">{grouped(c.spent)}</td>
+                        <td className={`r num ${left < 0 ? 'neg strong' : ''}`}>{left < 0 ? '−' : ''}{grouped(Math.abs(left))}</td>
+                        <td>
+                          <span className="used">
+                            <Bar value={over ? 100 : p} color={over ? 'var(--danger)' : 'var(--gold-bar)'} size={6} />
+                            <span className={`used-n num ${over ? 'neg strong' : ''}`}>{over ? t('budget.over') : `${p}%`}</span>
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">{t('xl.total')}</th>
+                    <td className="r num strong">{grouped(planned)}</td>
+                    <td className="r num strong">{grouped(spent)}</td>
+                    <td className={`r num strong ${remaining < 0 ? 'neg' : ''}`}>{remaining < 0 ? '−' : ''}{grouped(Math.abs(remaining))}</td>
+                    <td>
+                      <span className="used">
+                        <Bar value={pct(spent, planned)} color="var(--gold-bar)" size={6} />
+                        <span className="used-n num strong">{pct(spent, planned)}%</span>
+                      </span>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <ul className="lines on-narrow-block">
+              {lines.map((c) => {
+                const over = c.spent > c.planned;
+                const inner = (
+                  <>
+                    <span className="line-top">
+                      <span className="row-title">{c.name}</span>
+                      <span className="num strong">{grouped(c.planned)}</span>
+                    </span>
+                    <Bar value={over ? 100 : pct(c.spent, c.planned)} color={over ? 'var(--danger)' : 'var(--gold-bar)'} size={5} />
+                    <span className="line-foot">
+                      <span>{lineNote(c)}</span>
+                      <span className={`num ${over ? 'neg' : ''}`}>{t('budget.spent_n', { n: grouped(c.spent) })}</span>
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={c.id} className={c.planned <= 0 && c.spent > 0 ? 'row-warn' : ''}>
+                    {op ? <button type="button" className="line" onClick={() => setEditCat(c)}>{inner}</button> : <div className="line">{inner}</div>}
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="foot-note">{t('common.amounts_tzs')}</p>
+          </>
+        )}
+      </Card>
 
       {op && (
-        <section className="stack">
-          <div className="row-between wrap">
-            <h2 className="section-title">{t('budget.expenses')}</h2>
-            <select className="select-compact" aria-label={t('budget.category')} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
-              <option value="">{t('budget.filter_category')}</option>
-              {data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+        <Card aria-labelledby="h-exp">
+          <div className="card-head">
+            <h2 id="h-exp" className="sec-title">{t('budget.expenses')}</h2>
+            <label className="sort">
+              <span>{t('budget.category')}</span>
+              <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+                <option value="">{t('budget.filter_category')}</option>
+                {data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </label>
           </div>
-          {expenses.length === 0 && <Empty>{t('budget.no_expenses')}</Empty>}
-          {expenses.length > 0 && (
-            <p className="total-line"><strong>{money(expenses.reduce((a, e) => a + e.amount, 0))}</strong></p>
+          {expenses.length === 0 ? <Empty>{t('budget.no_expenses')}</Empty> : (
+            <>
+              <div className="tscroll on-wide-block">
+                <table className="t">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('common.date')}</th>
+                      <th scope="col">{t('budget.expense')}</th>
+                      <th scope="col">{t('budget.category')}</th>
+                      <th scope="col">{t('common.recorded_by')}</th>
+                      <th scope="col">{t('common.method')}</th>
+                      <th scope="col" className="r">{t('common.amount')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {expenses.map((e) => (
+                      <tr key={e.id}>
+                        <td className="nowrap">{shortDate(e.spent_on, lang)}</td>
+                        <th scope="row">
+                          <button type="button" className="cell-btn" onClick={() => setEditExp({ expense: e })}>
+                            <span className="cell-title">{e.vendor || catNames.get(e.category_id)}</span>
+                            {e.note && <span className="cell-sub">{e.note}</span>}
+                          </button>
+                        </th>
+                        <td>{catNames.get(e.category_id)}</td>
+                        <td className="muted">{e.recorded_by ? opNames.get(e.recorded_by) ?? '?' : ''}</td>
+                        <td>{t(`method.${e.method}`)}</td>
+                        <td className="r num strong">{grouped(e.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row" colSpan={5}>{t('budget.total_spent')}</th>
+                      <td className="r num strong">{grouped(expenses.reduce((a, e) => a + e.amount, 0))}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <ul className="rows on-narrow-block">
+                {expenses.map((e) => (
+                  <li key={e.id}>
+                    <button type="button" className="row" onClick={() => setEditExp({ expense: e })}>
+                      <span className="row-text">
+                        <span className="row-title">{e.vendor || catNames.get(e.category_id)}</span>
+                        <span className="row-sub">{[catNames.get(e.category_id), shortDate(e.spent_on, lang), t(`method.${e.method}`)].join(' · ')}</span>
+                      </span>
+                      <span className="row-amt num">{grouped(e.amount)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
-          <ul className="row-list">
-            {expenses.map((e) => (
-              <li key={e.id}>
-                <button type="button" className="row-card card" onClick={() => setEditExp({ expense: e })}>
-                  <div className="row-between">
-                    <span className="row-title">{e.vendor || catNames.get(e.category_id)}</span>
-                    <strong>{money(e.amount)}</strong>
-                  </div>
-                  <span className="row-sub">
-                    {[catNames.get(e.category_id), shortDate(e.spent_on, lang), t(`method.${e.method}`),
-                      e.recorded_by && t('common.by', { name: opNames.get(e.recorded_by) ?? '?' })].filter(Boolean).join(' · ')}
-                  </span>
-                  {e.note && <span className="row-sub">{e.note}</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        </Card>
       )}
 
       {editCat && <CategoryForm category={editCat === 'new' ? null : editCat} onClose={() => setEditCat(null)} />}
@@ -112,6 +271,8 @@ export function Budget() {
         <ExpenseForm categories={data.categories} expense={editExp.expense ?? null} categoryId={editExp.categoryId}
           onClose={() => setEditExp(null)} />
       )}
+      {op && newExpense && <QuickForm op={op} action="expense" onClose={() => setNewExpense(false)} />}
+      {op && <Fab label={t('budget.add_expense')} onClick={() => setNewExpense(true)} />}
     </div>
   );
 }
