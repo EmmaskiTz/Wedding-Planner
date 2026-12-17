@@ -271,6 +271,7 @@ function pledgesSheet(wb: Workbook, x: Ctx) {
     { header: t('common.phone'), width: 18 },
     { header: t('common.side'), width: 15 },
     { header: t('pledges.group'), width: 15 },
+    { header: t('pledges.follow_up'), width: 16 },
     { header: money(t('pledges.pledged')), width: 15, kind: 'money', total: 'sum' },
     { header: money(t('pledges.received')), width: 15, kind: 'money', total: 'sum' },
     { header: money(t('pledges.balance')), width: 15, kind: 'money', total: 'sum' },
@@ -283,12 +284,12 @@ function pledgesSheet(wb: Workbook, x: Ctx) {
     { header: t('common.note'), width: 32, kind: 'wrap' },
   ];
   const rows = [...x.rows].sort((a, b) => a.name.localeCompare(b.name));
-  const nums = rows.map((r) => [0, 0, 0, 0, r.pledged, r.received]);
-  cols[9].total = withRatio(4, 5, nums);
+  const nums = rows.map((r) => [0, 0, 0, 0, 0, r.pledged, r.received]);
+  cols[10].total = withRatio(5, 6, nums);
   const data: Value[][] = rows.map((r) => {
     const last = r.payments.reduce<string | null>((m, p) => (!m || p.paid_on > m ? p.paid_on : m), null);
     return [
-      r.name, r.phone ? displayPhone(r.phone) : '', t(`side.${r.side}`), r.group_name,
+      r.name, r.phone ? displayPhone(r.phone) : '', t(`side.${r.side}`), r.group_name, (r.follow_up ?? []).join(' / '),
       r.pledged, r.received, r.balance, Math.max(0, r.received - r.pledged),
       { text: t(`pstatus.${r.status}`), tone: STATUS_TONE[r.status] },
       r.pledged > 0 ? r.received / r.pledged : null,
