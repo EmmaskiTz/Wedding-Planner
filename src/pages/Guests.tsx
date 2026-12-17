@@ -11,7 +11,7 @@ import { SIDES, type Guest, type Rsvp, type Side } from '../lib/types';
 const NEXT: Record<Rsvp, Rsvp> = { pending: 'confirmed', confirmed: 'declined', declined: 'pending' };
 const TONE: Record<Rsvp, Tone> = { pending: 'amber', confirmed: 'green', declined: 'grey' };
 const SIDE_COLOR: Record<Side, string> = { groom: 'var(--received)', bride: 'var(--gold-bar)', both: 'var(--pledged)' };
-const DEFAULT_GROUPS = ['Familia', 'Marafiki', 'Kanisa', 'Kazini', 'Kamati', 'Majirani'];
+const DEFAULT_GROUPS = ['Family', 'Friends', 'Church', 'Work', 'Committee', 'Neighbours'];
 
 type Filter = 'all' | Side | Rsvp | 'no_card';
 

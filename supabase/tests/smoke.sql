@@ -126,4 +126,16 @@ select public.op_unlock('0655123456', '4321') ->> 'error' as right_pin_while_loc
 select public.op_lock((select tok from t2));
 do $$ begin perform public.get_operator_state((select tok from t2)); raise exception 'locked token works'; exception when raise_exception then if sqlerrm <> 'not_authorized' then raise; end if; end $$;
 select n > 0 as revision_bumped from public.revisions;
+-- follow-up people: a list, tidied, kept on partial updates, cleared with [], operators only
+create temp table fu as select public.op_save((select tok from t), 'contributor', '{"name":"Follow Me","pledged":100000,"follow_up":[" Emma ","Samantha","emma",""]}') as row;
+select (row->'follow_up') = '["Emma", "Samantha"]'::jsonb as follow_up_tidied from fu;
+select public.op_save((select tok from t), 'contributor', jsonb_build_object('id', (select row->>'id' from fu), 'pledged', 150000)) -> 'follow_up' = '["Emma", "Samantha"]'::jsonb as follow_up_kept;
+select public.op_save((select tok from t), 'contributor', jsonb_build_object('id', (select row->>'id' from fu), 'follow_up', 'Suzy / Mama')) -> 'follow_up' = '["Suzy", "Mama"]'::jsonb as follow_up_from_text;
+select (select c->'follow_up' from jsonb_array_elements(public.get_operator_state((select tok from t))->'contributors') c where c->>'id' = (select row->>'id' from fu)) = '["Suzy", "Mama"]'::jsonb as follow_up_in_state;
+select public.op_save((select tok from t), 'contributor', jsonb_build_object('id', (select row->>'id' from fu), 'follow_up', '[]'::jsonb)) -> 'follow_up' = '[]'::jsonb as follow_up_cleared;
+select public.op_save((select tok from t), 'contributor', '{"name":"No Follow"}') -> 'follow_up' = '[]'::jsonb as follow_up_default;
+do $$ begin perform public.op_save((select tok from t), 'contributor', '{"name":"Too Many","follow_up":["A","B","C","D","E"]}'); raise exception 'five follow-ups accepted'; exception when raise_exception then if sqlerrm <> 'invalid:follow_up' then raise; end if; end $$;
+do $$ begin perform public.op_save((select tok from t), 'contributor', jsonb_build_object('name', 'Long', 'follow_up', jsonb_build_array(repeat('x', 41)))); raise exception 'long follow-up accepted'; exception when raise_exception then if sqlerrm <> 'too_long:follow_up' then raise; end if; end $$;
+do $$ begin perform public.op_save((select tok from t), 'contributor', '{"name":"Odd","follow_up":5}'); raise exception 'number follow-up accepted'; exception when raise_exception then if sqlerrm <> 'invalid:follow_up' then raise; end if; end $$;
+select (public.get_public_state()::text not like '%follow_up%') as follow_up_private;
 rollback;

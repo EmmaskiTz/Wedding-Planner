@@ -290,13 +290,38 @@ function RemindQueue({ rows, op, onClose }: { rows: PledgeRow[]; op: OperatorSta
   );
 }
 
-const DEFAULT_GROUPS = ['Familia', 'Marafiki', 'Kanisa', 'Msikiti', 'Kazini', 'Majirani'];
+const DEFAULT_GROUPS = ['Family', 'Friends', 'Church', 'Mosque', 'Work', 'Neighbours'];
 
 export function groupsOf(contributors: Contributor[]): string[] {
   const set = new Set(DEFAULT_GROUPS);
   contributors.forEach((c) => c.group_name && set.add(c.group_name));
   return [...set].sort((a, b) => a.localeCompare(b));
 }
+
+/** The people who collect pledges: the usual four first, then anyone else already used. */
+const DEFAULT_FOLLOW_UP = ['Emma', 'Suzy', 'Samantha', 'Mama'];
+
+export function followUpsOf(contributors: Contributor[]): string[] {
+  const seen = new Set(DEFAULT_FOLLOW_UP.map((n) => n.toLowerCase()));
+  const extra: string[] = [];
+  for (const c of contributors) {
+    for (const n of c.follow_up ?? []) {
+      if (!seen.has(n.toLowerCase())) { seen.add(n.toLowerCase()); extra.push(n); }
+    }
+  }
+  return [...DEFAULT_FOLLOW_UP, ...extra.sort((a, b) => a.localeCompare(b))];
+}
+
+const NOBODY = '__nobody__';
+
+function matchFollowUp(r: Contributor, who: string): boolean {
+  const list = r.follow_up ?? [];
+  if (!who) return true;
+  if (who === NOBODY) return list.length === 0;
+  return list.some((n) => n.toLowerCase() === who.toLowerCase());
+}
+
+const followUpText = (r: Contributor) => (r.follow_up ?? []).join(' / ');
 
 function ContributorList({ rows, onOpen, onPay, op }:
   { rows: PledgeRow[]; onOpen: (id: string) => void; onPay: (id: string) => void; op: OperatorState }) {
@@ -305,12 +330,16 @@ function ContributorList({ rows, onOpen, onPay, op }:
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [sort, setSort] = useState<SortKey>('balance');
+  const [who, setWho] = useState('');
+  const people = useMemo(() => followUpsOf(rows), [rows]);
 
   const count = (s: StatusFilter) => rows.filter((r) => matchStatus(r.status, s)).length;
+  const countFor = (w: string) => rows.filter((r) => matchFollowUp(r, w)).length;
   const needle = q.trim().toLowerCase();
   const digits = needle.replace(/\D/g, '');
   const list = rows
     .filter((r) => matchStatus(r.status, status))
+    .filter((r) => matchFollowUp(r, who))
     .filter((r) => !needle || r.name.toLowerCase().includes(needle) || (digits.length >= 3 && r.phone.includes(digits.replace(/^0/, ''))))
     .sort((a, b) => {
       if (sort === 'balance') return b.balance - a.balance || a.name.localeCompare(b.name);
@@ -324,7 +353,7 @@ function ContributorList({ rows, onOpen, onPay, op }:
       return a.name.localeCompare(b.name);
     });
   const top = useRef<HTMLDivElement>(null);
-  const paged = usePaged(list, `${q}|${status}|${sort}`, top);
+  const paged = usePaged(list, `${q}|${status}|${sort}|${who}`, top);
   const sum = (k: 'pledged' | 'received' | 'balance') => list.reduce((a, r) => a + r[k], 0);
 
   return (
@@ -340,6 +369,17 @@ function ContributorList({ rows, onOpen, onPay, op }:
           { value: 'no_pledge', label: t('pstatus.no_pledge'), count: count('no_pledge') },
         ] as { value: StatusFilter; label: string; count?: number }[])
           .filter((o) => ALWAYS_SHOWN.includes(o.value) || o.value === status || (o.count ?? 0) > 0)} />
+        <label className="sort">
+          <span>{t('pledges.follow_up')}</span>
+          <select value={who} onChange={(e) => setWho(e.target.value)}>
+            <option value="">{t('pledges.follow_up_anyone')}</option>
+            {people.map((n) => {
+              const c = countFor(n);
+              return (c > 0 || n === who) && <option key={n} value={n}>{n} ({c})</option>;
+            })}
+            <option value={NOBODY}>{t('pledges.follow_up_none')} ({countFor(NOBODY)})</option>
+          </select>
+        </label>
         <label className="sort">
           <span>{t('pledges.sort')}</span>
           <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
@@ -379,7 +419,7 @@ function ContributorList({ rows, onOpen, onPay, op }:
                       <th scope="row">
                         <button type="button" className="cell-btn" onClick={() => onOpen(r.id)}>
                           <span className="cell-title">{r.name}</span>
-                          <span className="cell-sub">{[r.phone && maskPhone(r.phone), r.group_name].filter(Boolean).join(' · ')}</span>
+                          <span className="cell-sub">{[r.phone && maskPhone(r.phone), r.group_name, followUpText(r) && t('pledges.follow_up_by', { names: followUpText(r) })].filter(Boolean).join(' · ')}</span>
                         </button>
                       </th>
                       <td className="r num">{grouped(r.pledged)}</td>
@@ -410,7 +450,7 @@ function ContributorList({ rows, onOpen, onPay, op }:
               </tbody>
               <tfoot>
                 <tr>
-                  <th scope="row">{status === 'all' && !needle ? t('pledges.all_pledges') : t('pledges.shown_total', { n: list.length })}</th>
+                  <th scope="row">{status === 'all' && !needle && !who ? t('pledges.all_pledges') : t('pledges.shown_total', { n: list.length })}</th>
                   <td className="r num strong">{grouped(sum('pledged'))}</td>
                   <td className="r num strong">{grouped(sum('received'))}</td>
                   <td className={`r num strong ${sum('balance') > 0 ? 'neg' : ''}`}>{grouped(sum('balance'))}</td>
@@ -426,7 +466,7 @@ function ContributorList({ rows, onOpen, onPay, op }:
                 <button type="button" className="row" onClick={() => onOpen(r.id)}>
                   <span className="row-text">
                     <span className="row-title">{r.name}</span>
-                    <span className="row-sub num">{t('pledges.paid_of', { paid: grouped(r.received), pledged: grouped(r.pledged) })}</span>
+                    <span className="row-sub num">{[t('pledges.paid_of', { paid: grouped(r.received), pledged: grouped(r.pledged) }), followUpText(r)].filter(Boolean).join(' · ')}</span>
                   </span>
                   <Pill tone={STATUS_PILL[r.status]}>{t(`pstatus.${r.status}`)}</Pill>
                 </button>
@@ -592,6 +632,7 @@ function ContributorDetail({ row, op, onClose, onEdit, onPay, onEditPayment }: {
           </div>
         </div>
         {row.pledged > 0 && <Bar value={pct(row.received, row.pledged)} color="var(--received)" size={10} />}
+        {followUpText(row) && <p className="small"><strong>{t('pledges.follow_up_by', { names: followUpText(row) })}</strong></p>}
         {row.note && <p className="muted">{row.note}</p>}
         <div className="actions">
           <Button icon="plus" variant="gold" onClick={onPay}>{t('pledges.add_payment')}</Button>
@@ -626,8 +667,9 @@ function ContributorDetail({ row, op, onClose, onEdit, onPay, onEditPayment }: {
 export function ContributorForm({ contributor, groups, onClose, onCreated }: {
   contributor: Contributor | null; groups: string[]; onClose: () => void; onCreated: (id: string) => void;
 }) {
-  const { t, run, data } = useStore();
+  const { t, run, data, op } = useStore();
   const [name, setName] = useState(contributor?.name ?? '');
+  const [followUp, setFollowUp] = useState<string[]>(contributor?.follow_up ?? []);
   const [phone, setPhone] = useState(contributor?.phone ? '+' + contributor.phone : '');
   const [side, setSide] = useState<Side>(contributor?.side ?? 'groom');
   // Contributions come from the groom's side. The bride's side shows only when an
@@ -640,7 +682,7 @@ export function ContributorForm({ contributor, groups, onClose, onCreated }: {
     <FormSheet title={contributor ? t('pledges.edit_contributor') : t('pledges.add_contributor')} onClose={onClose}
       onSubmit={async () => {
         const r = await run((tok) => api.save<{ id: string }>(tok, 'contributor', {
-          id: contributor?.id, name, phone, side, group_name: group, pledged: parseAmount(pledged), note,
+          id: contributor?.id, name, phone, side, group_name: group, pledged: parseAmount(pledged), note, follow_up: followUp,
         }), 'common.saved');
         if (r.ok && !contributor) onCreated(r.value.id);
         return r.ok;
@@ -666,6 +708,7 @@ export function ContributorForm({ contributor, groups, onClose, onCreated }: {
           </>}
         </Field>
       </div>
+      <FollowUpPicker value={followUp} onChange={setFollowUp} names={followUpsOf(op?.contributors ?? [])} />
       <Field label={`${t('common.phone')} (${t('common.optional')})`} hint={t('pledges.phone_hint')}>{(id) =>
         <input id={id} type="tel" inputMode="tel" value={phone} placeholder="07XX XXX XXX" onChange={(e) => setPhone(e.target.value)} />}
       </Field>
@@ -673,6 +716,38 @@ export function ContributorForm({ contributor, groups, onClose, onCreated }: {
         <textarea id={id} value={note} maxLength={500} rows={2} onChange={(e) => setNote(e.target.value)} />}
       </Field>
     </FormSheet>
+  );
+}
+
+/** Pick one or more people to collect the pledge, or type another name. */
+function FollowUpPicker({ value, onChange, names }: { value: string[]; onChange: (v: string[]) => void; names: string[] }) {
+  const { t } = useStore();
+  const [other, setOther] = useState('');
+  const has = (n: string) => value.some((v) => v.toLowerCase() === n.toLowerCase());
+  const all = [...names, ...value.filter((v) => !names.some((n) => n.toLowerCase() === v.toLowerCase()))];
+  const toggle = (n: string) => onChange(has(n) ? value.filter((v) => v.toLowerCase() !== n.toLowerCase()) : [...value, n]);
+  const add = () => {
+    const n = other.trim().replace(/\s+/g, ' ');
+    if (n && !has(n) && value.length < 4) onChange([...value, n]);
+    setOther('');
+  };
+  return (
+    <Field label={`${t('pledges.follow_up')} (${t('common.optional')})`} hint={t('pledges.follow_up_hint')}>{(id) =>
+      <div className="stack-sm">
+        <div className="chips" role="group" aria-label={t('pledges.follow_up')}>
+          {all.map((n) => (
+            <button key={n} type="button" role="checkbox" aria-checked={has(n)} className={`chip ${has(n) ? 'chip-on' : ''}`}
+              disabled={!has(n) && value.length >= 4} onClick={() => toggle(n)}>{n}</button>
+          ))}
+        </div>
+        <div className="row-between">
+          <input id={id} value={other} maxLength={40} placeholder={t('pledges.follow_up_other')}
+            onChange={(e) => setOther(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
+          <Button variant="light" small onClick={add} disabled={!other.trim() || value.length >= 4}>{t('pledges.follow_up_add')}</Button>
+        </div>
+      </div>}
+    </Field>
   );
 }
 

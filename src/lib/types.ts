@@ -109,6 +109,8 @@ export interface Contributor {
   created_at: string;
   /** When a WhatsApp reminder was last opened for them. */
   last_reminded_at?: string | null;
+  /** Who follows the pledge up for collection (for example Emma or Suzy). */
+  follow_up?: string[];
 }
 
 export interface Payment {
